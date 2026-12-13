@@ -12,18 +12,38 @@ require_flavor "$TARGET" "prepare_env.sh <flavor>"
 # Gitignored, so a clone never has it.
 [ -d "$SRC" ] || fail "$SRC/ is missing — restore your own copy"
 
+# Layout: one folder per flavor for what differs between environments, and the files every flavor shares at the
+# top (the fastlane credentials: one Apple team, one match repository).
+#   env_assets/fastlane.env               shared
+#   env_assets/<flavor>/env.json          dart-defines
+#   env_assets/<flavor>/Info.plist        and the Firebase files, function.env, when the app has them
+# An app still on the old flat names (<flavor>.json, <flavor>-Info.plist) keeps working, with a warning.
+if [ -d "$SRC/$TARGET" ]; then
+  FLAT=0
+  FLAVOR_DIR="$TARGET/"
+  name() { printf '%s' "$FLAVOR_DIR$1"; }
+else
+  FLAT=1
+  name() {
+    case "$1" in
+      env.json) printf '%s.json' "$TARGET" ;;
+      *) printf '%s-%s' "$TARGET" "$1" ;;
+    esac
+  }
+fi
+
 # `<source under env_assets>|<destination>`, newline separated; no path here has a space.
 # Every app keeps these three: the dart-defines, the fastlane credentials, the flavored Info.plist.
 PAIRS="
-$TARGET.json|env/$TARGET.json
+$(name env.json)|env/$TARGET.json
 fastlane.env|ios/fastlane/.env
-$TARGET-Info.plist|ios/Runner/Info.plist
+$(name Info.plist)|ios/Runner/Info.plist
 "
 
 # Demanded only from an app that owns a Firebase backend.
 if has_firebase; then
-  PAIRS="$PAIRS$TARGET-google-services.json|android/app/google-services.json
-$TARGET-GoogleService-Info.plist|ios/Runner/GoogleService-Info.plist
+  PAIRS="$PAIRS$(name google-services.json)|android/app/google-services.json
+$(name GoogleService-Info.plist)|ios/Runner/GoogleService-Info.plist
 "
 fi
 
@@ -31,8 +51,12 @@ fi
 HAS_FUNCTIONS=0
 if [ -d functions ]; then
   HAS_FUNCTIONS=1
-  PAIRS="$PAIRS$TARGET-function.env|functions/.env
+  PAIRS="$PAIRS$(name function.env)|functions/.env
 "
+fi
+
+if [ "$FLAT" = 1 ]; then
+  warn "no $SRC/$TARGET/ — reading the old flat names; move the flavor's files into $SRC/$TARGET/"
 fi
 
 # All checked before anything is written.
