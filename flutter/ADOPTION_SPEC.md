@@ -67,16 +67,30 @@ include $(SCRIPT_TOOLS)/flutter/flutter.mk
 
 ## 4. env_assets/ — what `make env-<flavor>` copies
 
-Example for `dev`. Every source is checked before anything is copied.
+One folder per flavor holds what differs between environments; the files every
+flavor shares sit at the top. Example for `dev`. Every source is checked before
+anything is copied.
+
+```text
+env_assets/
+  fastlane.env          shared by every flavor
+  dev/                  one folder per flavor in FLAVORS (dev/, staging/, prod/)
+    env.json
+    Info.plist
+    google-services.json, GoogleService-Info.plist, function.env   when the app has them
+```
 
 | Source in `env_assets/` | Destination | When |
 |---|---|---|
-| `dev.json` | `env/dev.json` | always |
 | `fastlane.env` | `ios/fastlane/.env` | always |
-| `dev-Info.plist` | `ios/Runner/Info.plist` | always |
-| `dev-google-services.json` | `android/app/google-services.json` | `.firebaserc` exists |
-| `dev-GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | `.firebaserc` exists |
-| `dev-function.env` | `functions/.env` | `functions/` exists |
+| `dev/env.json` | `env/dev.json` | always |
+| `dev/Info.plist` | `ios/Runner/Info.plist` | always |
+| `dev/google-services.json` | `android/app/google-services.json` | `.firebaserc` exists |
+| `dev/GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | `.firebaserc` exists |
+| `dev/function.env` | `functions/.env` | `functions/` exists |
+
+Without a `dev/` folder the old flat names are read (`dev.json`,
+`dev-Info.plist`, `dev-google-services.json`, …), with a warning to move them.
 
 `fastlane.env` holds `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_FILEPATH` (the
 `.p8` path), `MATCH_GIT_URL`, `MATCH_PASSWORD`, and optionally

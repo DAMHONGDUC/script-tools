@@ -152,7 +152,7 @@ Run from the project root (or set `PROJECT_ROOT`); each finds the nearest `pubsp
 | `flutter/generate_code.sh` | l10n + build_runner |
 | `flutter/analyze_code.sh` | `flutter analyze --fatal-infos` |
 | `flutter/run_tests.sh [path...]` | `flutter test`, scoped to the paths given |
-| `flutter/prepare_env.sh <flavor>` | Copy `env_assets/` into `env/`, `ios/`, `android/`, `functions/` |
+| `flutter/prepare_env.sh <flavor>` | Copy `env_assets/<flavor>/` and the shared files at the top of `env_assets/` into `env/`, `ios/`, `android/`, `functions/` |
 | `flutter/deploy_firebase.sh <flavor> [rules\|functions]` | Firestore rules + indexes, functions (tested first) |
 | `flutter/build_ipa.sh <flavor> [args]` | `flutter build ipa` with `env/<flavor>.json` as dart-defines |
 | `flutter/release_ios.sh <flavor> [note]` | `prepare_env` → fastlane `beta` (builds the IPA, uploads to TestFlight); deploys no backend |

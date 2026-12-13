@@ -6,7 +6,7 @@
 #
 #   [10:04:31]: ==> config — dev                  a step, flush left
 #   [10:04:31]:   i installing 6 files            a line inside that step
-#   [10:04:31]:   · env_assets/dev.json -> env/…  an entry in a list under it
+#   [10:04:31]:   · env_assets/dev/env.json -> env/… an entry in a list under it
 #   [10:04:32]: ✔   dev config installed          the script's own verdict
 #
 # One meaning per colour: cyan opens a step, blue informs, yellow warns, green
