@@ -152,12 +152,12 @@ Run from the project root (or set `PROJECT_ROOT`); each finds the nearest `pubsp
 | `flutter/generate_code.sh` | l10n + build_runner |
 | `flutter/analyze_code.sh` | `flutter analyze --fatal-infos` |
 | `flutter/run_tests.sh [path...]` | `flutter test`, scoped to the paths given |
-| `flutter/prepare_env.sh <flavor>` | Copy `env_assets/<flavor>/` and the shared files at the top of `env_assets/` into `env/`, `ios/`, `android/`, `functions/` |
+| `flutter/prepare_env.sh <flavor>` | Copy `env_assets/<flavor>/` and the shared files at the top of `env_assets/` into `ios/`, `android/`, `functions/` (`env.json` stays where it is) |
 | `flutter/deploy_firebase.sh <flavor> [rules\|functions]` | Firestore rules + indexes, functions (tested first) |
-| `flutter/build_ipa.sh <flavor> [args]` | `flutter build ipa` with `env/<flavor>.json` as dart-defines |
+| `flutter/build_ipa.sh <flavor> [args]` | `flutter build ipa` with `env_assets/<flavor>/env.json` as dart-defines |
 | `flutter/release_ios.sh <flavor> [note]` | `prepare_env` → fastlane `beta` (builds the IPA, uploads to TestFlight); deploys no backend |
 | `flutter/upload_ipa.sh <flavor>` | fastlane `upload` of the IPA already built |
-| `flutter/run_app.sh <flavor> [args]` | `flutter run` with `env/<flavor>.json` as dart-defines |
+| `flutter/run_app.sh <flavor> [args]` | `flutter run` with `env_assets/<flavor>/env.json` as dart-defines |
 | `flutter/deploy_backend.sh <flavor> [rules\|functions]` | `prepare_env` → `deploy_firebase.sh` when `.firebaserc` exists, else says there is nothing to deploy |
 | `flutter/release_android.sh <flavor> [args]` | `prepare_env` → `flutter build apk` → `appbundle`, each into `Release/<flavor>-<APP_NAME>-<version>-<build>.<apk\|aab>` |
 | `flutter/generate_app_icon.sh` | Launcher icons + rounded launch images from `assets/images/app_icon.png` (`APP_ICON_SOURCE`) |

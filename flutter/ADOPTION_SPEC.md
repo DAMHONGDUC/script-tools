@@ -15,7 +15,7 @@ submodules, a two-line `Makefile`, and the files that say what the app *is*.
   packages/
     flutter-system-design-kit/     submodule (widgets)       — optional
     script-tools/                  submodule (these scripts) — required
-  env/dev.example.json             committed, keys only     — optional
+  env/dev.example.json             old layout only: keys of env/dev.json — optional
   env_assets/                      gitignored, real config  — optional
   ios/fastlane/Fastfile            import + sd_ios_app(...)
   ios/fastlane/{Appfile,Matchfile} the app's ids
@@ -37,7 +37,7 @@ deploy"), never failed.
 | 4 | Root `Makefile` | see §3 |
 | 5 | Flavors other than dev/prod | `script-tools.properties` → `FLAVORS=dev staging prod` |
 | 6 | Ignore secrets | `.gitignore` → `env/*.json`, `!env/*.example.json`, `env_assets/`, `ios/fastlane/.env`, `ios/Runner/GoogleService-Info.plist`, `android/app/google-services.json`, `functions/.env` |
-| 7 | Env config (if dart-defines) | commit `env/<flavor>.example.json` with keys and empty values; `set_up.sh` copies it to `env/<flavor>.json` when missing |
+| 7 | Env config (if dart-defines) | `env_assets/<flavor>/env.json`, read in place by every build and run — no `env/` folder. (Old layout: commit `env/<flavor>.example.json`; `set_up.sh` copies it to `env/<flavor>.json`.) |
 | 8 | Real config per machine | fill `env_assets/` with the files in §4 |
 | 9 | iOS lanes | `ios/fastlane/Fastfile` per §5, plus `Appfile`, `Matchfile`, `ios/Gemfile`, `bundle install` |
 | 10 | CI | §6 |
@@ -83,7 +83,7 @@ env_assets/
 | Source in `env_assets/` | Destination | When |
 |---|---|---|
 | `fastlane.env` | `ios/fastlane/.env` | always |
-| `dev/env.json` | `env/dev.json` | always |
+| `dev/env.json` | not copied: `run`, `build-ios`, `release-*` pass it as `--dart-define-from-file` | always |
 | `dev/Info.plist` | `ios/Runner/Info.plist` | always |
 | `dev/google-services.json` | `android/app/google-services.json` | `.firebaserc` exists |
 | `dev/GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | `.firebaserc` exists |
@@ -139,7 +139,7 @@ the first Firebase call. `beta` always builds through `build_ipa.sh`.
 - run: bash packages/script-tools/flutter/run_tests.sh
 ```
 
-A release job writes the secrets (`ENV_<FLAVOR>_JSON` → `env/<flavor>.json`,
+A release job writes the secrets (`ENV_<FLAVOR>_JSON` → `env_assets/<flavor>/env.json`,
 `GOOGLE_SERVICE_INFO_PLIST_<FLAVOR>`, `ASC_KEY_ID`, `ASC_ISSUER_ID`,
 `ASC_KEY_CONTENT` base64, `MATCH_GIT_URL`, `MATCH_PASSWORD`,
 `MATCH_GIT_BEARER_AUTHORIZATION`) and runs
