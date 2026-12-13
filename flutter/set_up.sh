@@ -83,11 +83,14 @@ else
 fi
 
 # env/*.json is gitignored (live keys), so a fresh clone has none. Lay down the key-only templates and say so.
+# A flavor folder in env_assets/ holds its own env.json, read in place, so it needs no template.
 step "env config"
 MISSING=""
 for flavor in $FLAVORS; do
   TEMPLATE=$(env_template "$flavor")
-  if [ -z "$TEMPLATE" ]; then
+  if [ -d "env_assets/$flavor" ]; then
+    info "$flavor reads its config from env_assets/$flavor/, nothing to lay down"
+  elif [ -z "$TEMPLATE" ]; then
     info "no template for $flavor — this app compiles its config in, nothing to lay down"
   elif [ ! -f "env/$flavor.json" ]; then
     cp "$TEMPLATE" "env/$flavor.json"

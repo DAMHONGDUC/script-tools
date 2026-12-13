@@ -15,7 +15,7 @@ require_flavor "$TARGET" "prepare_env.sh <flavor>"
 # Layout: one folder per flavor for what differs between environments, and the files every flavor shares at the
 # top (the fastlane credentials: one Apple team, one match repository).
 #   env_assets/fastlane.env               shared
-#   env_assets/<flavor>/env.json          dart-defines
+#   env_assets/<flavor>/env.json          dart-defines, read in place by every build and run (never copied)
 #   env_assets/<flavor>/Info.plist        and the Firebase files, function.env, when the app has them
 # An app still on the old flat names (<flavor>.json, <flavor>-Info.plist) keeps working, with a warning.
 if [ -d "$SRC/$TARGET" ]; then
@@ -33,12 +33,19 @@ else
 fi
 
 # `<source under env_assets>|<destination>`, newline separated; no path here has a space.
-# Every app keeps these three: the dart-defines, the fastlane credentials, the flavored Info.plist.
+# Every app keeps the fastlane credentials and the flavored Info.plist.
 PAIRS="
-$(name env.json)|env/$TARGET.json
 fastlane.env|ios/fastlane/.env
 $(name Info.plist)|ios/Runner/Info.plist
 "
+
+# The dart-defines: a flavor folder's env.json is read in place by every build and run (dart_define_file), so it is
+# only checked here; the old flat layout still copies <flavor>.json to env/.
+if [ "$FLAT" = 1 ]; then
+  PAIRS="$(name env.json)|env/$TARGET.json$PAIRS"
+else
+  dart_define_file "$TARGET" >/dev/null
+fi
 
 # Demanded only from an app that owns a Firebase backend.
 if has_firebase; then
