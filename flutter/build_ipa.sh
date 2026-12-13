@@ -7,7 +7,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 TARGET="${1:-}"
 require_flavor "$TARGET" "build_ipa.sh <flavor> [flutter build ipa args...]"
 shift
-ENV_FILE="env/$TARGET.json"
 
 # Every flavor goes to TestFlight, and app-store is the only method App Store Connect accepts.
 EXPORT_METHOD="app-store"
@@ -25,17 +24,14 @@ if [ "$EXPORT_PLIST_GIVEN" -eq 0 ]; then
   set -- --export-method "$EXPORT_METHOD" "$@"
 fi
 
-# The template declares that the app HAS dart-define config, so a missing real file is an error; an app with no
-# template compiles its config in and never gets --dart-define-from-file. Dropping the flag by mistake ships an IPA
-# whose Firebase config is empty, which crashes on the first FirebaseAuth.instance naming nothing useful.
-TEMPLATE=$(env_template "$TARGET")
-if [ -n "$TEMPLATE" ]; then
+# Where the flavor's dart-defines live, or nothing when the app compiles its config in (lib/common.sh).
+ENV_FILE=$(dart_define_file "$TARGET")
+if [ -n "$ENV_FILE" ]; then
   # Existence only — never the contents.
-  [ -f "$ENV_FILE" ] || fail "$ENV_FILE is missing — run set_up.sh"
   set -- --dart-define-from-file="$ENV_FILE" "$@"
-  info "config: $ENV_FILE (declared by $TEMPLATE)"
+  info "config: $ENV_FILE"
 else
-  info "no env template — this app compiles its config in, no dart-defines"
+  info "no dart-define config — this app compiles its config in"
 fi
 
 # Gitignored, and a build input of the Runner target rather than a runtime lookup. On CI it is written from a secret.

@@ -7,17 +7,15 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 TARGET="${1:-}"
 require_flavor "$TARGET" "run_app.sh <flavor> [flutter run args...]"
 shift
-ENV_FILE="env/$TARGET.json"
 
-# Same rule as build_ipa.sh: a template declares config, so a missing real file is an error, not a silent empty run.
-TEMPLATE=$(env_template "$TARGET")
-if [ -n "$TEMPLATE" ]; then
+# Where the flavor's dart-defines live, or nothing when the app compiles its config in (lib/common.sh).
+ENV_FILE=$(dart_define_file "$TARGET")
+if [ -n "$ENV_FILE" ]; then
   # Existence only — never the contents.
-  [ -f "$ENV_FILE" ] || fail "$ENV_FILE is missing — run set_up.sh"
   set -- --dart-define-from-file="$ENV_FILE" "$@"
-  info "config: $ENV_FILE (declared by $TEMPLATE)"
+  info "config: $ENV_FILE"
 else
-  info "no env template — this app compiles its config in, no dart-defines"
+  info "no dart-define config — this app compiles its config in"
 fi
 
 step "run — $TARGET"

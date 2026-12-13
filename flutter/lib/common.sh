@@ -46,6 +46,23 @@ env_template() {
   fi
 }
 
+# The dart-define config of flavor $1, read where it lives — nothing is copied for it:
+#   env_assets/<flavor>/env.json   an app that keeps one folder per flavor (required there)
+#   env/<flavor>.json              an app on the old layout, when env/ holds a template for it
+# Prints the path, or nothing when the app compiles its config in. A declared config that is missing fails: an IPA
+# built without the flag ships empty config and crashes on the first Firebase call, naming nothing useful.
+# Call as a plain assignment, `FILE=$(dart_define_file dev)`, so a failure stops the caller (`local` would hide it).
+dart_define_file() {
+  if [ -d "env_assets/$1" ]; then
+    [ -f "env_assets/$1/env.json" ] || fail "env_assets/$1/env.json is missing — restore your own copy"
+    printf '%s' "env_assets/$1/env.json"
+    return 0
+  fi
+  [ -n "$(env_template "$1")" ] || return 0
+  [ -f "env/$1.json" ] || fail "env/$1.json is missing — run set_up.sh"
+  printf '%s' "env/$1.json"
+}
+
 # True when pubspec.yaml declares package $1 in any section.
 has_dep() { grep -q "^[[:space:]]*$1:" pubspec.yaml; }
 

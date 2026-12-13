@@ -16,15 +16,14 @@ build_flutter_android() {
     *) fail "unknown format: $format (apk or aab)" ;;
   esac
 
-  # Same rule as build_ipa.sh: a template declares config, so a missing real file is an error.
-  local env_file="env/$target.json" template
-  template=$(env_template "$target")
-  if [ -n "$template" ]; then
-    [ -f "$env_file" ] || fail "$env_file is missing — run set_up.sh"
+  # Where the flavor's dart-defines live, or nothing when the app compiles its config in (lib/common.sh).
+  local env_file
+  env_file=$(dart_define_file "$target")
+  if [ -n "$env_file" ]; then
     set -- --dart-define-from-file="$env_file" "$@"
-    info "config: $env_file (declared by $template)"
+    info "config: $env_file"
   else
-    info "no env template — this app compiles its config in, no dart-defines"
+    info "no dart-define config — this app compiles its config in"
   fi
 
   if has_firebase; then
