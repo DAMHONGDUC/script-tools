@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the app in debug on a device or simulator for one flavor, with its dart-define config attached.
-# Usage: <script-tools>/flutter/run_app.sh <flavor> [flutter run args...]
+# Usage: [DEVICE=<id>] [ON=ios|android] <script-tools>/flutter/run_app.sh <flavor> [flutter run args...]
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
@@ -19,7 +19,15 @@ if [ -n "$ENV_FILE" ]; then
   set -- --dart-define-from-file="$ENV_FILE" "$@"
   info "config: $ENV_FILE"
 else
-  info "no dart-define config for $TARGET (no env_assets/$TARGET/, no template in env/) — the app compiles its config in"
+  info "no env_assets/ — the app compiles its config in"
+fi
+
+# Without either, flutter run picks the only device or asks.
+if [ -n "${DEVICE:-}${ON:-}" ]; then
+  # shellcheck source=../common/lib/device.sh
+  source "$FLUTTER_TOOLS_DIR/../common/lib/device.sh"
+  pick_device "${ON:-}"
+  set -- -d "$DEVICE_ID" "$@"
 fi
 
 step "run — $TARGET"

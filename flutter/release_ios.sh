@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One flavor's iOS release: install its config, then build the IPA and ship it to TestFlight. Runs unattended.
-# Usage: <script-tools>/flutter/release_ios.sh <flavor> [release note]
+# Usage: [ONLY=build|upload] <script-tools>/flutter/release_ios.sh <flavor> [release note]
 #
 # It does not set up first: a tree that needs restoring is restored by set_up.sh, on purpose.
 # It deploys no backend: that is deploy_backend.sh, its own command (owner's rule).
@@ -13,8 +13,17 @@ main() {
   TARGET="${1:-}"
   require_flavor "$TARGET" "release_ios.sh <flavor> [release note]"
 
+  # The two halves alone: a build to look at, and the retry when TestFlight was not reached.
+  case "${ONLY:-}" in
+    build)
+      install_flavor_config "$TARGET"
+      exec bash "$FLUTTER_TOOLS_DIR/build_ipa.sh" "$TARGET"
+      ;;
+    upload) exec bash "$FLUTTER_TOOLS_DIR/upload_ipa.sh" "$TARGET" ;;
+  esac
+
   # Travels as an environment variable, never a fastlane argument: spaces would split it and a backtick would run.
-  RELEASE_NOTES="${2:-${RELEASE_NOTES:-}}"
+  RELEASE_NOTES="${2:-${NOTE:-${RELEASE_NOTES:-}}}"
   export RELEASE_NOTES
 
   # The fallback is composed by the lane: the build number is settled inside it.
@@ -28,7 +37,7 @@ main() {
   need_flutter
   need_flavor_config
   need_xcode
-  need_file ios/fastlane/Fastfile "restore it from git, or write it: flutter/ADOPTION_SPEC.md in script-tools says what goes in it"
+  need_file ios/fastlane/Fastfile "restore it from git, or write it: docs/guides/RELEASE.md in script-tools says what goes in it"
   need_bundle ios
   stop_if_missing "cannot release $TARGET"
 
