@@ -5,8 +5,9 @@
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
-[ -d env_assets ] || fail "env_assets/ is missing — restore your own copy"
-command -v python3 >/dev/null 2>&1 || fail "python3 is missing — install the Xcode command line tools"
+need_env_assets
+need_command python3 "xcode-select --install"
+stop_if_missing "cannot check the config"
 
 # One `<level>|<message>` per line; the last line, `end|`, proves the checks were not cut short.
 REPORT="$(python3 -I "$FLUTTER_TOOLS_DIR/lib/check_env.py" "$FLAVORS")" || fail "the check itself failed — nothing was verified"

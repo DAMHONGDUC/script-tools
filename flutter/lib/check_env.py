@@ -17,6 +17,7 @@ from xml.parsers import expat
 from xml.sax.saxutils import escape
 
 ROOT = "env_assets"
+GRADLE_FILES = ["settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts", "app/build.gradle", "app/build.gradle.kts"]
 INFO_PLIST = "ios/Runner/Info.plist"
 FIREBASE_PLIST_KEYS = ["API_KEY", "BUNDLE_ID", "GCM_SENDER_ID", "GOOGLE_APP_ID", "PROJECT_ID"]
 FASTLANE_KEYS = ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_FILEPATH", "MATCH_GIT_URL", "MATCH_PASSWORD"]
@@ -300,13 +301,13 @@ def check_info_plist(flavor, on_disk, committed):
 
 
 def firebase_project(flavor):
-    """The project .firebaserc gives this flavor, or None without a .firebaserc."""
+    """The project .firebaserc gives this flavor, or None when it gives none."""
     if not os.path.isfile(".firebaserc"):
         return None
     try:
-        return json.loads(read_text(".firebaserc")).get("projects", {}).get(flavor, "")
+        return json.loads(read_text(".firebaserc")).get("projects", {}).get(flavor) or None
     except Exception:
-        return ""
+        return None
 
 
 def optional_file(flavor, name, required):
@@ -321,7 +322,7 @@ def optional_file(flavor, name, required):
             report("bad", f"{path}: missing, but a file with a similar name is there", [f"Rename that file to exactly {name}; with several downloads, keep the newest."])
             return None
         if not required:
-            say("info", f"{path}: not there, and not needed without .firebaserc")
+            say("info", f"{path}: not there, and nothing in this app needs it")
             return None
 
     return FileCheck(path)
@@ -369,9 +370,25 @@ def check_google_service_plist(flavor, project):
     check.done()
 
 
+def android_reads_it():
+    """Only the google-services Gradle plugin reads google-services.json."""
+    return any("com.google.gms.google-services" in read_text(f"android/{name}") for name in GRADLE_FILES)
+
+
+def check_firebase_alias(flavor, project):
+    """A flavor .firebaserc does not name builds without Firebase, which a forgotten alias would do unnoticed."""
+    if project is not None or not os.path.isfile(".firebaserc"):
+        return
+    if os.path.isfile(f"{ROOT}/{flavor}/GoogleService-Info.plist"):
+        fix = f'In "projects" add "{flavor}": "<the PROJECT_ID in {ROOT}/{flavor}/GoogleService-Info.plist>".'
+        report("bad", f".firebaserc: no {flavor} alias, but {flavor} has a GoogleService-Info.plist", [fix])
+    else:
+        say("info", f".firebaserc: no {flavor} alias, so {flavor} builds without a Firebase project")
+
+
 def check_google_services_json(flavor, project):
     download = f"Download it again: Firebase console => the {flavor} project => Project settings => Your apps => the Android app."
-    check = optional_file(flavor, "google-services.json", project is not None)
+    check = optional_file(flavor, "google-services.json", project is not None and android_reads_it())
     services = load(check, json.loads, download) if check else None
 
     if services is None:
@@ -436,6 +453,7 @@ def main():
             defines[flavor] = keys
         project = firebase_project(flavor)
         check_info_plist(flavor, on_disk, committed)
+        check_firebase_alias(flavor, project)
         check_google_service_plist(flavor, project)
         check_google_services_json(flavor, project)
         check_function_env(flavor)
