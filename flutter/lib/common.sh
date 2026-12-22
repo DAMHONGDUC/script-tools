@@ -35,6 +35,28 @@ require_flavor() {
 # True when the app owns a Firebase backend: `.firebaserc` holds the CLI's project aliases.
 has_firebase() { [ -f .firebaserc ]; }
 
+# The Firebase CLI's config: firebase.json at the root, or the backend kept whole in firebase/. Nothing without one.
+firebase_config() {
+  local config
+  for config in firebase.json firebase/firebase.json; do
+    if [ -f "$config" ]; then
+      printf '%s' "$config"
+      return 0
+    fi
+  done
+}
+
+# The Firebase project of flavor $1: its `.firebaserc` alias, else the one its GoogleService-Info.plist belongs to,
+# so an app without `.firebaserc` still deploys. Prints the project id only, or nothing.
+firebase_project_id() {
+  if has_firebase; then
+    sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .firebaserc
+  elif [ -f "env_assets/$1/GoogleService-Info.plist" ]; then
+    python3 -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb")).get("PROJECT_ID", ""))' \
+      "env_assets/$1/GoogleService-Info.plist" 2>/dev/null || true
+  fi
+}
+
 # The checked-in template that declares dart-define config for flavor $1, or nothing.
 # `env/<flavor>.example.json` when flavors list different keys, `env/env.example.json` when they share them.
 # An app with neither compiles its config in and never gets --dart-define-from-file.

@@ -153,13 +153,13 @@ Run from the project root (or set `PROJECT_ROOT`); each finds the nearest `pubsp
 | `flutter/analyze_code.sh` | `flutter analyze --fatal-infos` |
 | `flutter/run_tests.sh [path...]` | `flutter test`, scoped to the paths given |
 | `flutter/prepare_env.sh <flavor>` | Copy `env_assets/<flavor>/` and the shared files at the top of `env_assets/` into `ios/`, `android/`, `functions/` (`env.json` stays where it is) |
-| `flutter/deploy_firebase.sh <flavor> [rules\|functions]` | Firestore rules + indexes, functions (tested first) |
+| `flutter/deploy_firebase.sh <flavor> [rules\|functions]` | Firestore rules + indexes, storage rules when `firebase.json` has them, functions (tested first). Reads `firebase.json` at the root or in `firebase/`; the project is the `.firebaserc` alias, else the one the flavor's `GoogleService-Info.plist` names |
 | `flutter/build_ipa.sh <flavor> [args]` | `flutter build ipa` with `env_assets/<flavor>/env.json` as dart-defines |
 | `flutter/check_env.sh` | Check `env_assets/fastlane.env` and every flavor folder (files present and parsable, keys set, Info.plist not behind the project's, Firebase files for this app); prints key names, never a value, and the line and text to add under each problem; exits 1 on a problem |
 | `flutter/release_ios.sh <flavor> [note]` | `prepare_env` → fastlane `beta` (builds the IPA, uploads to TestFlight); deploys no backend |
 | `flutter/upload_ipa.sh <flavor>` | fastlane `upload` of the IPA already built |
 | `flutter/run_app.sh <flavor> [args]` | `flutter run` with `env_assets/<flavor>/env.json` as dart-defines |
-| `flutter/deploy_backend.sh <flavor> [rules\|functions]` | `prepare_env` → `deploy_firebase.sh` when `.firebaserc` exists, else says there is nothing to deploy |
+| `flutter/deploy_backend.sh <flavor> [rules\|functions]` | `prepare_env` => `deploy_firebase.sh` when `.firebaserc` or `firebase.json` exists, else says there is nothing to deploy |
 | `flutter/release_android.sh <flavor> [args]` | `prepare_env` → `flutter build apk` → `appbundle`, each into `Release/<flavor>-<APP_NAME>-<version>-<build>.<apk\|aab>` |
 | `flutter/generate_app_icon.sh` | Launcher icons + rounded launch images from `assets/images/app_icon.png` (`APP_ICON_SOURCE`) |
 | `flutter/strip_icon_marker.sh` | Erase the generator's watermark from that artwork, in place |
@@ -179,7 +179,7 @@ sd_ios_app(team_id: "…", targets: [{ name: "Runner", bundle_id: "…" }])
 | `flavors` | Default `%w[dev prod]`: the values `flavor:` accepts and the `.firebaserc` aliases it looks up. |
 | `script_tools` / `design_system` | Submodule paths from the repo root; default `packages/script-tools`, `packages/flutter-system-design-kit`. |
 
-No `.firebaserc` means no backend: `deploy_backend.sh` says there is nothing to deploy and the lane skips the flavored-config check, both announced. A lane defined below the import overrides the shared one of the same name.
+Without `.firebaserc` the lane skips the flavored-config check, and without a `firebase.json` too `deploy_backend.sh` says there is nothing to deploy, both announced. A lane defined below the import overrides the shared one of the same name.
 
 ## Flutter make targets
 

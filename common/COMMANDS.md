@@ -14,7 +14,7 @@ release-android-<flavor>  env, then build the release APK and AAB
 ```
 
 - **Every deploy and every release installs the flavor's config first, by itself.** A file built or a backend deployed against whichever config the checkout last held is the wrong environment with nothing to say so. A project with no flavored config says so and goes on.
-- **The backend is its own command, never a step of a release** (owner's rule). A release builds and ships the app; `deploy-be-<flavor>` deploys the backend — Firebase when the project has `.firebaserc`, and without one it says there is nothing to deploy and stops.
+- **The backend is its own command, never a step of a release** (owner's rule). A release builds and ships the app; `deploy-be-<flavor>` deploys the backend — Firebase when the project has `.firebaserc` or `firebase.json`, and without either it says there is nothing to deploy and stops.
 - **One release per store, named by the platform**: `release-ios-` and `release-android-`, so the command says where the build goes.
 
 ## The rules
@@ -39,7 +39,7 @@ release-android-<flavor>  env, then build the release APK and AAB
 | `test` | Unit tests; `TEST=` narrows them | `TEST=<path>` | `TEST=<ClassName>` |
 | `run-<flavor>` | The app in debug on a device | `flutter run` with the flavor's config | installs `<Flavor>Debug`; `make run` without flavors |
 | `env-<flavor>` | Install the flavor's config | from `env_assets/` | — Gradle reads it |
-| `deploy-be-<flavor>` | Config, then the backend | Firebase if `.firebaserc`; `ONLY=rules\|functions` | — |
+| `deploy-be-<flavor>` | Config, then the backend | Firebase if `.firebaserc` or `firebase.json`; `ONLY=rules\|functions` | — |
 | `release-ios-<flavor>` | Config, IPA, TestFlight | `fastlane beta`; `NOTE=` for What to Test | — |
 | `release-android-<flavor>` | Config, release APK and AAB into `Release/` | `flutter build apk` + `appbundle` | signed APK + AAB |
 | `icon` | Every app icon from the artwork | ✓ | — |

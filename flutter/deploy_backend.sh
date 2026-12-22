@@ -10,8 +10,8 @@ require_flavor "$TARGET" "deploy_backend.sh <flavor> [rules|functions]"
 # Before the deploy, not after: it reads functions/.env, which only the config step puts there.
 install_flavor_config "$TARGET"
 
-if ! has_firebase; then
-  info "no .firebaserc — this app runs no Firebase backend, nothing to deploy"
+if ! has_firebase && [ -z "$(firebase_config)" ]; then
+  info "no .firebaserc and no firebase.json — this app runs no Firebase backend, nothing to deploy"
   exit 0
 fi
 
