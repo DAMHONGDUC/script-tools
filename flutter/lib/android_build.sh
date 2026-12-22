@@ -23,7 +23,7 @@ build_flutter_android() {
     set -- --dart-define-from-file="$env_file" "$@"
     info "config: $env_file"
   else
-    info "no dart-define config for $target (no env_assets/$target/, no template in env/) — the app compiles its config in"
+    info "no env_assets/ — the app compiles its config in"
   fi
 
   if flavor_has_firebase "$target" && android_reads_google_services; then

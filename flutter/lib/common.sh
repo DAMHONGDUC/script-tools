@@ -10,6 +10,8 @@ source "$FLUTTER_TOOLS_DIR/../common/lib/log.sh"
 source "$FLUTTER_TOOLS_DIR/../common/lib/need.sh"
 # shellcheck source=../../common/lib/ruby.sh
 source "$FLUTTER_TOOLS_DIR/../common/lib/ruby.sh"
+# shellcheck source=../../common/lib/env_assets.sh
+source "$FLUTTER_TOOLS_DIR/../common/lib/env_assets.sh"
 
 # Every path the scripts touch — ios/, functions/, env_assets/, pubspec.yaml — is relative to the app, so move there once.
 PROJECT_DIR="$(find_project_root pubspec.yaml)"
@@ -25,7 +27,7 @@ else
 fi
 
 # The flavors every flavored script accepts: FLAVORS in script-tools.properties, default "dev prod".
-FLAVORS="$(project_setting "$PROJECT_DIR" FLAVORS "dev prod")"
+FLAVORS="$(project_flavors "$PROJECT_DIR")"
 
 # Fails with the usage line unless $1 is one of FLAVORS.
 # Usage: require_flavor <flavor> "<usage line>"
@@ -55,14 +57,7 @@ flavor_has_firebase() { has_firebase && [ -n "$(firebase_project_id "$1")" ]; }
 # True when the Android build reads google-services.json: only the Gradle plugin of that name does.
 android_reads_google_services() { grep -qs 'com.google.gms.google-services' android/*.gradle* android/app/*.gradle*; }
 
-# True when git ignores env_assets/: this app keeps its config there, and a clone comes without it.
-expects_env_assets() { git check-ignore -q env_assets/ 2>/dev/null; }
-
-need_env_assets() {
-  need_dir env_assets "not in git: copy it from your backup or another machine into $PROJECT_DIR/" "then check it: make check-env"
-}
-
-# The same, only for an app that keeps its config there.
+# env_assets/, only for an app that keeps its config there.
 need_flavor_config() {
   if expects_env_assets; then
     need_env_assets
@@ -110,34 +105,19 @@ firebase_project_id() {
   fi
 }
 
-# The checked-in template that declares dart-define config for flavor $1, or nothing.
-# `env/<flavor>.example.json` when flavors list different keys, `env/env.example.json` when they share them.
-# An app with neither compiles its config in and never gets --dart-define-from-file.
-env_template() {
-  if [ -f "env/$1.example.json" ]; then
-    printf '%s' "env/$1.example.json"
-  elif [ -f "env/env.example.json" ]; then
-    printf '%s' "env/env.example.json"
-  fi
-}
-
-# The dart-define config of flavor $1, read where it lives — nothing is copied for it:
-#   env_assets/<flavor>/env.json   an app that keeps one folder per flavor (required there)
-#   env/<flavor>.json              an app on the old layout, when env/ holds a template for it
-# Prints the path, or nothing when the app compiles its config in. A declared config that is missing fails: an IPA
-# built without the flag ships empty config and crashes on the first Firebase call, naming nothing useful.
+# The dart-define config of flavor $1, env_assets/<flavor>/env.json, read where it lives: nothing is copied for it.
+# Prints the path, or nothing when the app keeps no flavored config and compiles its values in. A declared config that
+# is missing fails: an IPA built without the flag ships empty config and crashes on the first Firebase call.
 # Call as a plain assignment, `FILE=$(dart_define_file dev)`, so a failure stops the caller (`local` would hide it).
 dart_define_file() {
-  if [ -d "env_assets/$1" ]; then
-    need_file "env_assets/$1/env.json" "the dart-defines of $1: copy the file from your backup" "make check-env names the keys it must hold"
+  local file="env_assets/$1/env.json"
+  if [ ! -f "$file" ]; then
+    refuse_old_layout flutter
+    [ -d env_assets ] || expects_env_assets || return 0
+    missing "$file" "the dart-defines of $1: copy the file from your backup" "make check-env names the keys it must hold"
     stop_if_missing "no config for $1"
-    printf '%s' "env_assets/$1/env.json"
-    return 0
   fi
-  [ -n "$(env_template "$1")" ] || return 0
-  need_file "env/$1.json" "cp $(env_template "$1") env/$1.json" "then fill in its values"
-  stop_if_missing "no config for $1"
-  printf '%s' "env/$1.json"
+  printf '%s' "$file"
 }
 
 # True when pubspec.yaml declares package $1 in any section.

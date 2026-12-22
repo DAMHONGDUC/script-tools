@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything a fresh clone needs, in order: wipe build outputs, submodules, dependencies, codegen, env templates.
+# Everything a fresh clone needs, in order: wipe build outputs, submodules, dependencies, codegen.
 # Usage: <script-tools>/flutter/set_up.sh [--deep]   (--deep also deletes this project's Xcode DerivedData)
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
@@ -88,44 +88,15 @@ else
   info "no build_runner in pubspec.yaml, nothing to generate"
 fi
 
-# env/*.json is gitignored (live keys), so a fresh clone has none. Lay down the key-only templates and say so.
-# A flavor folder in env_assets/ holds its own env.json, read in place, so it needs no template.
-step "env config"
-MISSING=""
-for flavor in $FLAVORS; do
-  TEMPLATE=$(env_template "$flavor")
-  if [ -d "env_assets/$flavor" ]; then
-    info "$flavor reads its config from env_assets/$flavor/, nothing to lay down"
-  elif [ -z "$TEMPLATE" ]; then
-    info "no template for $flavor — this app compiles its config in, nothing to lay down"
-  elif [ ! -f "env/$flavor.json" ]; then
-    cp "$TEMPLATE" "env/$flavor.json"
-    MISSING="$MISSING env/$flavor.json"
-  fi
-done
-
-# The Firebase CLI reads this at deploy and cannot prompt for it when piped.
-if [ -f functions/.env.example ] && [ ! -f functions/.env ]; then
-  cp functions/.env.example functions/.env
-  MISSING="$MISSING functions/.env"
-fi
-
 if [ -n "$FUNCTIONS_DIR" ]; then
   step "cloud functions"
   (cd "$FUNCTIONS_DIR" && npm ci --silent)
 fi
 
 if expects_env_assets && [ ! -d env_assets ]; then
-  warn "missing: env_assets/ — not in git: copy it from your backup or another machine, then: make check-env"
+  warn "missing: env_assets/ — not in git: copy it from your backup or another machine, or start one: make setup-env"
 fi
 
 # iOS resolves every plugin as a Swift Package on the first build — there is no install step here.
 
-if [ -n "$MISSING" ]; then
-  printf '\n'
-  warn "created from templates:"
-  for f in $MISSING; do
-    item "$f"
-  done
-  warn "fill in the real keys before running"
-fi
+done_msg "set up; next: make run-${FLAVORS%% *}"
