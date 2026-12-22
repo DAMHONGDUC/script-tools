@@ -60,6 +60,7 @@ include $(SCRIPT_TOOLS)/flutter/flutter.mk
 | `gen` / `analyze` | `make analyze` | l10n + build_runner / `flutter analyze --fatal-infos` |
 | `test` | `make test TEST=test/features/attacks/log_flow_test.dart` | `flutter test <path>` |
 | `env-<flavor>` | `make env-dev` | `env_assets/` → the paths in §4 |
+| `check-env` | `make check-env` | checks `env_assets/` for every flavor and fastlane; installs nothing, prints no value, names the line and text to add under each problem |
 | `deploy-be-<flavor>` | `make deploy-be-prod ONLY=rules` | rules + indexes, then functions after their tests |
 | `release-ios-<flavor>` | `make release-ios-dev NOTE="new paywall"` | env → `fastlane beta` (IPA, TestFlight) (bumps the build number) |
 | `release-android-<flavor>` | `make release-android-dev` | env → release APK + AAB into `Release/` |
@@ -95,6 +96,10 @@ Without a `dev/` folder the old flat names are read (`dev.json`,
 `fastlane.env` holds `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_FILEPATH` (the
 `.p8` path), `MATCH_GIT_URL`, `MATCH_PASSWORD`, and optionally
 `FIREBASE_APP_ID_IOS` for dSYM upload.
+
+**AI agents never open a file in `env_assets/`** (owner's rule), not to grep it
+or to see whether a key is set: whatever they read is copied into a transcript.
+`make check-env` answers that instead, with key names and verdicts only.
 
 ## 5. ios/fastlane/Fastfile
 

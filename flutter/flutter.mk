@@ -15,7 +15,7 @@ FLUTTER_SCRIPTS := $(SCRIPT_TOOLS)/flutter
 # Every script finds the project from here, whatever directory make was started in.
 export PROJECT_ROOT := $(CURDIR)
 
-.PHONY: setup setup-deep test icon icon-strip
+.PHONY: setup setup-deep test check-env icon icon-strip
 
 setup: ## Wipe build outputs, then submodules, pub get, codegen, env templates
 	@bash $(FLUTTER_SCRIPTS)/set_up.sh
@@ -31,6 +31,10 @@ run-%: ## Run the app in debug with the flavor's config
 
 env-%: ## Install the flavor's real config from env_assets/
 	@bash $(FLUTTER_SCRIPTS)/prepare_env.sh $*
+
+# An extra after the shared list. The way to check env_assets/ without opening it: no value is ever printed.
+check-env: ## Check fastlane.env and every flavor in env_assets/; prints verdicts and fixes, never a value
+	@bash $(FLUTTER_SCRIPTS)/check_env.sh
 
 deploy-be-%: ## Install the flavor's config, then deploy its backend (Firebase if any); ONLY=rules|functions
 	@bash $(FLUTTER_SCRIPTS)/deploy_backend.sh $* $(ONLY)

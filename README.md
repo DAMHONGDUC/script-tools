@@ -155,6 +155,7 @@ Run from the project root (or set `PROJECT_ROOT`); each finds the nearest `pubsp
 | `flutter/prepare_env.sh <flavor>` | Copy `env_assets/<flavor>/` and the shared files at the top of `env_assets/` into `ios/`, `android/`, `functions/` (`env.json` stays where it is) |
 | `flutter/deploy_firebase.sh <flavor> [rules\|functions]` | Firestore rules + indexes, functions (tested first) |
 | `flutter/build_ipa.sh <flavor> [args]` | `flutter build ipa` with `env_assets/<flavor>/env.json` as dart-defines |
+| `flutter/check_env.sh` | Check `env_assets/fastlane.env` and every flavor folder (files present and parsable, keys set, Info.plist not behind the project's, Firebase files for this app); prints key names, never a value, and the line and text to add under each problem; exits 1 on a problem |
 | `flutter/release_ios.sh <flavor> [note]` | `prepare_env` → fastlane `beta` (builds the IPA, uploads to TestFlight); deploys no backend |
 | `flutter/upload_ipa.sh <flavor>` | fastlane `upload` of the IPA already built |
 | `flutter/run_app.sh <flavor> [args]` | `flutter run` with `env_assets/<flavor>/env.json` as dart-defines |
@@ -198,6 +199,7 @@ The commands are the shared list in [`common/COMMANDS.md`](common/COMMANDS.md); 
 | `make test [TEST=<path>]` | `run_tests.sh` |
 | `make run-<flavor>` | `run_app.sh` |
 | `make env-<flavor>` | `prepare_env.sh <flavor>` |
+| `make check-env` | `check_env.sh` |
 | `make deploy-be-<flavor> [ONLY=rules\|functions]` | `deploy_backend.sh` |
 | `make release-ios-<flavor> [NOTE="..."]` | `release_ios.sh` |
 | `make release-android-<flavor>` | `release_android.sh` |

@@ -57,6 +57,7 @@ release-android-<flavor>  env, then build the release APK and AAB
 | Flutter | `build-ios-<flavor>` | the IPA alone, no config step |
 | Flutter | `upload-ios-<flavor>` | upload the IPA already built — the retry when TestFlight was not reached |
 | Flutter | `deploy-<flavor>` | `deploy-be-<flavor>` |
+| Flutter | `check-env` | `check_env.sh`: checks `env_assets/` and prints no value; listed after the shared commands |
 | Android | `clean`, `analyze` / `lint` | `./gradlew clean` / lint on `VARIANT` |
 | Android | `install`, `build` | install / assemble `VARIANT` |
 | Android | `apk FLAVOR=<flavor>`, `aab FLAVOR=<flavor>` | one format alone |
