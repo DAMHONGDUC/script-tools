@@ -14,5 +14,5 @@ step "strip marker"
 run_dart_tool strip_icon_marker "$SOURCE" "$SOURCE.tmp"
 mv "$SOURCE.tmp" "$SOURCE"
 
-info "check the corner at full size, then regenerate the icons"
+info "check the corner at full size, then: make icon"
 done_msg "marker stripped from $SOURCE"
