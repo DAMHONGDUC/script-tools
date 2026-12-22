@@ -38,6 +38,9 @@ project_setting() {
   read_property "$1/script-tools.properties" "$2" "${3:-}"
 }
 
+# The flavors of a project: FLAVORS in its script-tools.properties, default "dev prod".
+project_flavors() { project_setting "$1" FLAVORS "dev prod"; }
+
 capitalize() {
   printf '%s%s\n' "$(printf '%s' "${1:0:1}" | tr '[:lower:]' '[:upper:]')" "${1:1}"
 }
