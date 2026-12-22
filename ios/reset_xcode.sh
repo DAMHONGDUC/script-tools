@@ -5,6 +5,7 @@
 set -euo pipefail
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../common/lib" && pwd)"
 source "$LIB/log.sh"
+source "$LIB/need.sh"
 source "$LIB/project.sh"
 
 all=false
@@ -19,10 +20,15 @@ project="$(project_setting "$root" IOS_PROJECT "")"
 if [ -z "$project" ]; then
   project="$(find . -maxdepth 1 -name '*.xcodeproj' | head -1 | sed 's#^\./##')"
 fi
-[ -n "$project" ] || fail "No .xcodeproj in $root; set IOS_PROJECT in script-tools.properties"
+[ -n "$project" ] || fail "missing: an .xcodeproj in $root — generate it (xcodegen generate), or set IOS_PROJECT in script-tools.properties"
 name="${project%.xcodeproj}"
 scheme="$(project_setting "$root" IOS_SCHEME "$name")"
 packages_dir="$(project_setting "$root" IOS_PACKAGES_DIR "Packages")"
+
+# Before Xcode is closed and the caches go.
+need_xcode
+[ ! -f project.yml ] || need_command xcodegen "project.yml needs it: brew install xcodegen"
+stop_if_missing "cannot reset Xcode"
 
 step "reset Xcode — $name"
 
