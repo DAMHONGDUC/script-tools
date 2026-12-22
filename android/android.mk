@@ -12,9 +12,15 @@ APP_MODULE ?= app
 VARIANT ?= Debug
 
 GRADLE := ./gradlew
+# Names what a target needs and this machine lacks, before Gradle or adb fails on it.
+NEED := @bash $(SCRIPT_TOOLS)/android/check_tools.sh
 FLAVOR_ENV = $(if $(FLAVOR),FLAVOR=$(FLAVOR))
 # The flavor a pattern target was given, capitalized the way Gradle names its tasks: dev -> Dev.
 CAP_STEM = $$(printf '%s' '$*' | awk '{ print toupper(substr($$0, 1, 1)) substr($$0, 2) }')
+
+.PHONY: env deploy-be release-ios release-android
+env deploy-be release-ios release-android:
+	$(need_flavor)
 
 .PHONY: setup setup-deep test icon icon-strip sms
 
@@ -22,12 +28,16 @@ CAP_STEM = $$(printf '%s' '$*' | awk '{ print toupper(substr($$0, 1, 1)) substr(
 # clean and analyze are off the shared list too (owner's rule: the list stays minimal) and still run.
 .PHONY: build install lint apk aab run clean analyze
 clean:
+	$(NEED) gradle
 	$(GRADLE) clean
 analyze:
+	$(NEED) gradle
 	$(GRADLE) :$(APP_MODULE):lint$(VARIANT)
 build:
+	$(NEED) gradle
 	$(GRADLE) :$(APP_MODULE):assemble$(VARIANT)
 install run:
+	$(NEED) gradle device
 	$(GRADLE) :$(APP_MODULE):install$(VARIANT)
 lint: analyze
 apk:
@@ -36,15 +46,18 @@ aab:
 	$(FLAVOR_ENV) $(SCRIPT_TOOLS)/android/build_release_aab.sh
 
 setup: ## Submodules, then resolve every Gradle dependency
+	$(NEED) gradle
 	git submodule update --init --recursive
 	$(GRADLE) :$(APP_MODULE):dependencies --refresh-dependencies --quiet > /dev/null
 
 setup-deep: clean setup ## setup after deleting every build output
 
 test: ## Run the unit tests; TEST=<ClassName> runs one class
+	$(NEED) gradle
 	$(GRADLE) :$(APP_MODULE):test$(VARIANT)UnitTest $(if $(TEST),--tests '*$(TEST)*')
 
 run-%: ## Install the flavor's debug build on the connected device; `make run` without flavors
+	$(NEED) gradle device
 	$(GRADLE) :$(APP_MODULE):install$(CAP_STEM)Debug
 
 env-%: ## Install the flavor's real config
@@ -68,4 +81,5 @@ icon-strip: ## Erase the generator's watermark from the icon artwork
 
 sms: ## Send a fake SMS to the emulator: SENDER=<number> BODY="<text>"
 	@test -n "$(SENDER)" -a -n "$(BODY)" || { echo 'usage: make sms SENDER=<number> BODY="<text>"' >&2; exit 1; }
+	$(NEED) emulator
 	adb emu sms send $(SENDER) "$(BODY)"

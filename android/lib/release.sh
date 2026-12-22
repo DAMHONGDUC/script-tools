@@ -8,6 +8,8 @@ set -euo pipefail
 android_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../common/lib/project.sh
 source "$android_lib_dir/../../common/lib/project.sh"
+# shellcheck source=need_android.sh
+source "$android_lib_dir/need_android.sh"
 # shellcheck source=../../common/lib/space_free_copy.sh
 source "$android_lib_dir/../../common/lib/space_free_copy.sh"
 # shellcheck source=../../common/lib/release_output.sh
@@ -57,11 +59,11 @@ build_android_release() {
     exit 1
   fi
 
-  if [ -z "${JAVA_HOME:-}" ] && [ -d "/Applications/Android Studio.app/Contents/jbr/Contents/Home" ]; then
-    export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-  fi
-
   cd "$root"
+  use_studio_jdk
+  need_gradle "$root"
+  [ -f "$version_file" ] || warn "missing: $version_file — the output's name carries no version; VERSION_FILE in script-tools.properties names it"
+  stop_if_missing "cannot build the $format"
 
   echo "==> 1/4 Clearing build outputs"
   ./gradlew --stop >/dev/null 2>&1 || true
@@ -93,11 +95,12 @@ build_android_release() {
 
   echo "==> 4/4 Verifying signature"
   if [ ! -f "$key_properties" ]; then
-    echo "WARNING: $key_properties not found; the $format is UNSIGNED and cannot be installed or uploaded yet." >&2
+    warn "missing: $key_properties — the $format is UNSIGNED and cannot be installed or uploaded; ANDROID_KEY_PROPERTIES in script-tools.properties names the file" >&2
   elif [ "$format" = "apk" ]; then
     local sdk build_tools
     sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-    build_tools="$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)"
+    build_tools="$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+    [ -n "$build_tools" ] || fail "built $result, signature not verified — missing: $sdk/build-tools/ => Android Studio => SDK Manager => SDK Build-Tools"
     "$build_tools/apksigner" verify "$result"
     echo "Signed with the release key from $key_properties"
   else
