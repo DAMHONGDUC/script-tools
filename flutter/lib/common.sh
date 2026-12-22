@@ -6,6 +6,8 @@ FLUTTER_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$FLUTTER_TOOLS_DIR/../common/lib/project.sh"
 # shellcheck source=../../common/lib/log.sh
 source "$FLUTTER_TOOLS_DIR/../common/lib/log.sh"
+# shellcheck source=../../common/lib/need.sh
+source "$FLUTTER_TOOLS_DIR/../common/lib/need.sh"
 # shellcheck source=../../common/lib/ruby.sh
 source "$FLUTTER_TOOLS_DIR/../common/lib/ruby.sh"
 
@@ -29,11 +31,51 @@ FLAVORS="$(project_setting "$PROJECT_DIR" FLAVORS "dev prod")"
 # Usage: require_flavor <flavor> "<usage line>"
 require_flavor() {
   in_list "$1" "$FLAVORS" && return 0
+  if [ -z "$1" ]; then
+    bad "missing: the flavor" >&2
+  else
+    bad "unknown flavor: $1" >&2
+  fi
   fail "usage: $2   (flavor: ${FLAVORS// /, })"
 }
 
-# True when the app owns a Firebase backend: `.firebaserc` holds the CLI's project aliases.
+# Records the Flutter SDK as missing. A pinned version without fvm runs on whatever flutter is on the PATH.
+need_flutter() {
+  [ "$FL" != "fvm flutter" ] || return 0
+  need_command flutter "install it: https://docs.flutter.dev/get-started/install" "or with fvm: brew install fvm && fvm install"
+  [ ! -f .fvmrc ] || warn "missing: fvm, so the version in .fvmrc is not used — brew install fvm && fvm install"
+}
+
+# `.firebaserc` holds the CLI's project aliases, one per flavor that has a Firebase project.
 has_firebase() { [ -f .firebaserc ]; }
+
+# True when `.firebaserc` gives flavor $1 a project: its builds then need the Firebase files.
+flavor_has_firebase() { has_firebase && [ -n "$(firebase_project_id "$1")" ]; }
+
+# True when the Android build reads google-services.json: only the Gradle plugin of that name does.
+android_reads_google_services() { grep -qs 'com.google.gms.google-services' android/*.gradle* android/app/*.gradle*; }
+
+# True when git ignores env_assets/: this app keeps its config there, and a clone comes without it.
+expects_env_assets() { git check-ignore -q env_assets/ 2>/dev/null; }
+
+need_env_assets() {
+  need_dir env_assets "not in git: copy it from your backup or another machine into $PROJECT_DIR/" "then check it: make check-env"
+}
+
+# The same, only for an app that keeps its config there.
+need_flavor_config() {
+  if expects_env_assets; then
+    need_env_assets
+  fi
+}
+
+# Where a Firebase file of flavor $1 comes from. Usage: firebase_file_fix <flavor> <file name>
+firebase_file_fix() {
+  local platform="iOS"
+  [ "$2" != google-services.json ] || platform="Android"
+  printf 'download it: Firebase console => the %s project => Project settings => Your apps => the %s app, into env_assets/%s/%s' \
+    "$1" "$platform" "$1" "$2"
+}
 
 # The Firebase CLI's config: firebase.json at the root, or the backend kept whole in firebase/. Nothing without one.
 firebase_config() {
@@ -41,6 +83,17 @@ firebase_config() {
   for config in firebase.json firebase/firebase.json; do
     if [ -f "$config" ]; then
       printf '%s' "$config"
+      return 0
+    fi
+  done
+}
+
+# The backend's functions folder, next to firebase.json, or nothing.
+functions_dir() {
+  local dir
+  for dir in functions firebase/functions; do
+    if [ -f "$dir/package.json" ]; then
+      printf '%s' "$dir"
       return 0
     fi
   done
@@ -76,12 +129,14 @@ env_template() {
 # Call as a plain assignment, `FILE=$(dart_define_file dev)`, so a failure stops the caller (`local` would hide it).
 dart_define_file() {
   if [ -d "env_assets/$1" ]; then
-    [ -f "env_assets/$1/env.json" ] || fail "env_assets/$1/env.json is missing — restore your own copy"
+    need_file "env_assets/$1/env.json" "the dart-defines of $1: copy the file from your backup" "make check-env names the keys it must hold"
+    stop_if_missing "no config for $1"
     printf '%s' "env_assets/$1/env.json"
     return 0
   fi
   [ -n "$(env_template "$1")" ] || return 0
-  [ -f "env/$1.json" ] || fail "env/$1.json is missing — run set_up.sh"
+  need_file "env/$1.json" "cp $(env_template "$1") env/$1.json" "then fill in its values"
+  stop_if_missing "no config for $1"
   printf '%s' "env/$1.json"
 }
 
@@ -116,6 +171,9 @@ run_dart_tool() {
 install_flavor_config() {
   if [ -d env_assets ]; then
     bash "$FLUTTER_TOOLS_DIR/prepare_env.sh" "$1"
+  elif expects_env_assets; then
+    need_env_assets
+    stop_if_missing "cannot install the $1 config"
   else
     info "no env_assets/ — this app keeps no flavored config, nothing to install"
   fi
