@@ -20,6 +20,7 @@ common/lib/         platform-independent helpers, sourced by platform scripts
   space_free_copy.sh  build from a temporary copy when the project path has a space
   release_output.sh   put a build into <project>/Release/ and print its checksum
   log.sh              timestamped, coloured step/info/warn/fail lines
+  need.sh             before any command: missing, need_file, need_command, stop_if_missing
   repos.sh            the label column and short ids for the two scripts above
 android/            scripts for Gradle Android projects
   build_release_apk.sh
@@ -179,7 +180,7 @@ sd_ios_app(team_id: "…", targets: [{ name: "Runner", bundle_id: "…" }])
 | `flavors` | Default `%w[dev prod]`: the values `flavor:` accepts and the `.firebaserc` aliases it looks up. |
 | `script_tools` / `design_system` | Submodule paths from the repo root; default `packages/script-tools`, `packages/flutter-system-design-kit`. |
 
-Without `.firebaserc` the lane skips the flavored-config check, and without a `firebase.json` too `deploy_backend.sh` says there is nothing to deploy, both announced. A lane defined below the import overrides the shared one of the same name.
+A flavor `.firebaserc` does not name builds without Firebase, and says so. Without `.firebaserc` the lane skips the flavored-config check, and without a `firebase.json` too `deploy_backend.sh` says there is nothing to deploy, both announced. A lane defined below the import overrides the shared one of the same name.
 
 ## Flutter make targets
 

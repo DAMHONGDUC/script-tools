@@ -86,8 +86,8 @@ env_assets/
 | `fastlane.env` | `ios/fastlane/.env` | always |
 | `dev/env.json` | not copied: `run`, `build-ios`, `release-*` pass it as `--dart-define-from-file` | always |
 | `dev/Info.plist` | `ios/Runner/Info.plist` | always |
-| `dev/google-services.json` | `android/app/google-services.json` | `.firebaserc` exists, or the flavor has the file |
-| `dev/GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | `.firebaserc` exists, or the flavor has the file |
+| `dev/google-services.json` | `android/app/google-services.json` | `.firebaserc` names the flavor and Android applies the google-services plugin, or the flavor has the file |
+| `dev/GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | `.firebaserc` names the flavor, or the flavor has the file |
 | `dev/function.env` | `functions/.env` | `functions/` exists |
 
 Without a `dev/` folder the old flat names are read (`dev.json`,

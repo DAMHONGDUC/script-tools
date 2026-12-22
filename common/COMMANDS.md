@@ -14,6 +14,7 @@ release-android-<flavor>  env, then build the release APK and AAB
 ```
 
 - **Every deploy and every release installs the flavor's config first, by itself.** A file built or a backend deployed against whichever config the checkout last held is the wrong environment with nothing to say so. A project with no flavored config says so and goes on.
+- **A command that lacks something says what, all of it at once, before it changes anything** (owner's rule): one `missing: <name>` line per thing, each with the step that gets it (`common/lib/need.sh`). A flavored command typed without its flavor lists the ones to type.
 - **The backend is its own command, never a step of a release** (owner's rule). A release builds and ships the app; `deploy-be-<flavor>` deploys the backend — Firebase when the project has `.firebaserc` or `firebase.json`, and without either it says there is nothing to deploy and stops.
 - **One release per store, named by the platform**: `release-ios-` and `release-android-`, so the command says where the build goes.
 
