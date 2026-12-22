@@ -2,6 +2,19 @@
 # Helpers for the scripts that walk the project and its submodules (pull_latest.sh, push_current.sh). Source this
 # file from the project root, after log.sh.
 
+# Why git could not reach origin, in one line, from its whole error text: its last line never says.
+# Usage: git_reason "<git's output>"
+git_reason() {
+  case "$1" in
+    *"does not appear to be a git repository"* | *"No such remote"*) printf 'missing: the origin remote => git remote add origin <url>' ;;
+    *"Permission denied (publickey)"*) printf 'missing: an SSH key origin accepts => ssh-add, or add the key to your account' ;;
+    *"could not read Username"* | *"Authentication failed"* | *"terminal prompts disabled"*) printf 'missing: a login for origin => gh auth login' ;;
+    *"epository not found"*) printf 'origin not found => check git remote -v and the access of this account' ;;
+    *"Could not resolve host"* | *"Network is unreachable"* | *"timed out"*) printf 'no network to origin => connect, then run again' ;;
+    *) printf '%s\n' "$1" | grep -m1 -iE 'fatal|error' || printf '%s' "$1" | tail -1 ;;
+  esac
+}
+
 short() { git rev-parse --short "$1"; }
 
 # "1 commit", "2 commits". $1 the count, $2 the word.

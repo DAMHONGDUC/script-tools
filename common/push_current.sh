@@ -11,7 +11,7 @@ lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib"
 source "$lib/log.sh"
 source "$lib/repos.sh"
 
-root="$(cd "${PROJECT_ROOT:-$PWD}" && git rev-parse --show-toplevel 2>/dev/null)" || fail "not inside a git repository"
+root="$(cd "${PROJECT_ROOT:-$PWD}" && git rev-parse --show-toplevel 2>/dev/null)" || fail "missing: a git repository at ${PROJECT_ROOT:-$PWD} — run this inside the project"
 cd "$root"
 
 # A dry run leaves out the submodule check: the submodules it "pushed" are still missing from origin.
@@ -29,7 +29,7 @@ push_repo() (
 
   if ! branch="$(git symbolic-ref -q --short HEAD)"; then
     if ! err="$(git fetch -q origin 2>&1)"; then
-      bad "$(row "$repo" "(detached)" "$(short HEAD)" "cannot fetch origin: ${err##*$'\n'}")"
+      bad "$(row "$repo" "(detached)" "$(short HEAD)" "cannot fetch origin: $(git_reason "$err")")"
       exit 1
     fi
     if [ -n "$(git branch -r --contains HEAD 2>/dev/null)" ]; then
@@ -41,7 +41,7 @@ push_repo() (
   fi
 
   if ! remote="$(git ls-remote origin "refs/heads/$branch" 2>&1)"; then
-    bad "$(row "$repo" "$branch" "$(short HEAD)" "cannot reach origin: ${remote##*$'\n'}")"
+    bad "$(row "$repo" "$branch" "$(short HEAD)" "cannot reach origin: $(git_reason "$remote")")"
     exit 1
   fi
   remote="${remote%%[[:space:]]*}"

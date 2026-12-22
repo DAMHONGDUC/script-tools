@@ -11,7 +11,7 @@ lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib"
 source "$lib/log.sh"
 source "$lib/repos.sh"
 
-root="$(cd "${PROJECT_ROOT:-$PWD}" && git rev-parse --show-toplevel 2>/dev/null)" || fail "not inside a git repository"
+root="$(cd "${PROJECT_ROOT:-$PWD}" && git rev-parse --show-toplevel 2>/dev/null)" || fail "missing: a git repository at ${PROJECT_ROOT:-$PWD} — run this inside the project"
 cd "$root"
 
 # The submodules of the repo at $1 (a path from the root ending in /, "" for the project), one level, as
@@ -74,7 +74,7 @@ pull_repo() (
   on="${current:-(detached)}"
   was=''
   if ! err="$(git fetch -q origin 2>&1)"; then
-    bad "$(row "$repo" "$on" "$(short HEAD)" "cannot fetch origin: ${err##*$'\n'}")"
+    bad "$(row "$repo" "$on" "$(short HEAD)" "cannot fetch origin: $(git_reason "$err")")"
     exit 1
   fi
 

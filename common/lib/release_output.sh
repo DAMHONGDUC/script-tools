@@ -8,7 +8,7 @@ publish_release_file() {
   local root="$1" artifact="$2" name="$3" extension="$4" replace_prefix="${5:-}"
   local output_dir="${RELEASE_OUTPUT_DIR:-$root/Release}"
   if [ ! -f "$artifact" ]; then
-    echo "Build output not found: $artifact" >&2
+    echo "missing: $artifact — the build finished without writing it; its lines above say why" >&2
     exit 1
   fi
   mkdir -p "$output_dir"
