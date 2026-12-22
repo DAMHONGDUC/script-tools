@@ -796,6 +796,12 @@ def sd_verify_flavor_config(root, flavor)
     return
   end
 
+  # A flavor without a project builds without Firebase. A config file in the tree says otherwise, and fails below.
+  if sd_firebaserc_projects(root)[flavor].to_s.empty? && !File.exist?("#{root}/ios/Runner/GoogleService-Info.plist")
+    UI.important(".firebaserc has no `#{flavor}` alias and the tree no GoogleService-Info.plist — this build has no Firebase.")
+    return
+  end
+
   expected = sd_firebaserc_project(root, flavor)
 
   gsp = "#{root}/ios/Runner/GoogleService-Info.plist"
@@ -826,11 +832,14 @@ end
 # The project id a flavor stands for, from the file the Firebase CLI already
 # uses for the same mapping.
 def sd_firebaserc_project(root, flavor)
-  path = "#{root}/.firebaserc"
-  projects = JSON.parse(File.read(path, encoding: "UTF-8"))["projects"] || {}
+  projects = sd_firebaserc_projects(root)
   id = projects[flavor].to_s
-  UI.user_error!(".firebaserc has no `#{flavor}` alias. It has: #{projects.keys.join(', ')}.") if id.empty?
+  UI.user_error!(".firebaserc has no `#{flavor}` alias. It has: #{projects.keys.join(', ')}. Add it: firebase use --add.") if id.empty?
   id
+end
+
+def sd_firebaserc_projects(root)
+  JSON.parse(File.read("#{root}/.firebaserc", encoding: "UTF-8"))["projects"] || {}
 end
 
 # The Google sign-in callback returns on a URL scheme that is the reversed
