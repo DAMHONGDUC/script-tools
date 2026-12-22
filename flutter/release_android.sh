@@ -9,6 +9,11 @@ TARGET="${1:-}"
 require_flavor "$TARGET" "release_android.sh <flavor> [flutter build args...]"
 shift
 
+need_flutter
+need_flavor_config
+need_dir android "this app has no Android project: $FL create --platforms=android ."
+stop_if_missing "cannot release $TARGET"
+
 step "release $TARGET — 1/3 config"
 install_flavor_config "$TARGET"
 

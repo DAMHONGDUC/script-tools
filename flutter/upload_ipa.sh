@@ -9,9 +9,10 @@ require_flavor "$TARGET" "upload_ipa.sh <flavor>"
 
 IPA_DIR="build/ios/ipa"
 # Named before fastlane spends a minute on App Store Connect to say the same thing.
-ls "$IPA_DIR"/*.ipa >/dev/null 2>&1 || fail "no .ipa in $IPA_DIR — run release_ios.sh $TARGET"
-
-require_bundler ios
+ls "$IPA_DIR"/*.ipa >/dev/null 2>&1 || missing "$IPA_DIR/*.ipa" "build it: make build-ios-$TARGET"
+need_file ios/fastlane/Fastfile "restore it from git, or write it: flutter/ADOPTION_SPEC.md in script-tools says what goes in it"
+need_bundle ios
+stop_if_missing "cannot upload $TARGET"
 
 ensure_utf8_locale
 

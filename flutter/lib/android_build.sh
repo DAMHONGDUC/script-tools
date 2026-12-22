@@ -23,11 +23,12 @@ build_flutter_android() {
     set -- --dart-define-from-file="$env_file" "$@"
     info "config: $env_file"
   else
-    info "no dart-define config — this app compiles its config in"
+    info "no dart-define config for $target (no env_assets/$target/, no template in env/) — the app compiles its config in"
   fi
 
-  if has_firebase; then
-    [ -f android/app/google-services.json ] || fail "android/app/google-services.json is missing — download it from the Firebase console"
+  if flavor_has_firebase "$target" && android_reads_google_services; then
+    need_file android/app/google-services.json "$(firebase_file_fix "$target" google-services.json)" "then: make env-$target"
+    stop_if_missing "cannot build the $format"
   fi
 
   # Flutter's template signs release with the debug key; Play refuses such a file, so say it before the build.

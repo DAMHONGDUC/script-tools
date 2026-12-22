@@ -25,7 +25,12 @@ main() {
   fi
 
   # Here rather than minutes in, after the config is already installed.
-  require_bundler ios
+  need_flutter
+  need_flavor_config
+  need_xcode
+  need_file ios/fastlane/Fastfile "restore it from git, or write it: flutter/ADOPTION_SPEC.md in script-tools says what goes in it"
+  need_bundle ios
+  stop_if_missing "cannot release $TARGET"
 
   # Before the lane, which compares GoogleService-Info.plist with the flavor and builds with its dart-defines.
   step "release $TARGET — 1/2 config"

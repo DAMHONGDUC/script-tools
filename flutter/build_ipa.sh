@@ -31,14 +31,17 @@ if [ -n "$ENV_FILE" ]; then
   set -- --dart-define-from-file="$ENV_FILE" "$@"
   info "config: $ENV_FILE"
 else
-  info "no dart-define config — this app compiles its config in"
+  info "no dart-define config for $TARGET (no env_assets/$TARGET/, no template in env/) — the app compiles its config in"
 fi
 
 # Gitignored, and a build input of the Runner target rather than a runtime lookup. On CI it is written from a secret.
 GSP="ios/Runner/GoogleService-Info.plist"
-if has_firebase; then
-  [ -f "$GSP" ] || fail "$GSP is missing — download it from the Firebase console"
+if flavor_has_firebase "$TARGET"; then
+  need_file "$GSP" "$(firebase_file_fix "$TARGET" GoogleService-Info.plist)" "then: make env-$TARGET"
 fi
+need_flutter
+need_xcode
+stop_if_missing "cannot build the $TARGET IPA"
 
 # `flutter build ipa` re-resolves the Swift package graph against github on every archive and drops that step's
 # output, so an unreachable github surfaces ~40 s in with the reason cut off. Resolving here first keeps the reason
