@@ -7,6 +7,11 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 TARGET="${1:-}"
 require_flavor "$TARGET" "deploy_backend.sh <flavor> [rules|functions]"
 
+# All that is missing is named before the config step writes anything.
+if has_firebase || [ -n "$(firebase_config)" ]; then
+  CHECK_ONLY=1 bash "$FLUTTER_TOOLS_DIR/deploy_firebase.sh" "$@"
+fi
+
 # Before the deploy, not after: it reads functions/.env, which only the config step puts there.
 install_flavor_config "$TARGET"
 
