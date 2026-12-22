@@ -34,14 +34,15 @@ need_xcode() {
   fi
 }
 
-# The gems a Gemfile names, installed. Usage: need_bundle <folder holding the Gemfile, e.g. ios>
+# The gems a Gemfile names, installed. The Gemfile is in the folder the lane runs in or at the project root: bundler
+# looks upwards. Usage: need_bundle <folder the lane runs in, e.g. ios>
 need_bundle() {
-  if [ ! -f "$1/Gemfile" ]; then
+  if [ ! -f "$1/Gemfile" ] && [ ! -f Gemfile ]; then
     missing "$1/Gemfile" "it names fastlane, and CocoaPods when the app uses it: restore it from git"
   elif ! command -v bundle >/dev/null 2>&1; then
     missing "bundler" "gem install bundler" "cd $1 && bundle install"
   elif ! (cd "$1" && bundle check) >/dev/null 2>&1; then
-    missing "gems of $1/Gemfile" "cd $1 && bundle install"
+    missing "gems of the Gemfile $1/ uses" "cd $1 && bundle install"
   fi
 }
 
