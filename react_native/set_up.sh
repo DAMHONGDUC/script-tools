@@ -7,6 +7,15 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 root="$(rn_project_root)"
 cd "$root"
 
+need_command git "xcode-select --install"
+need_command npm "install Node.js: brew install node"
+need_file package-lock.json "npm ci installs from it: restore it from git, or make it: npm install"
+if [ "$(uname)" = Darwin ] && [ -f ios/Podfile ]; then
+  need_command bundle "gem install bundler"
+  need_file Gemfile "it names CocoaPods: restore it from git"
+fi
+stop_if_missing "cannot set up"
+
 step "submodules"
 git submodule update --init --recursive
 git submodule foreach --quiet 'printf "  %s at %s\n" "$sm_path" "$(git rev-parse --short HEAD)"'

@@ -5,6 +5,8 @@ set -euo pipefail
 rn_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../common/lib/log.sh
 source "$rn_lib_dir/../../common/lib/log.sh"
+# shellcheck source=../../common/lib/need.sh
+source "$rn_lib_dir/../../common/lib/need.sh"
 # shellcheck source=../../common/lib/project.sh
 source "$rn_lib_dir/../../common/lib/project.sh"
 # shellcheck source=../../common/lib/ruby.sh

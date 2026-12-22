@@ -19,13 +19,19 @@ set-up: ## Submodules, pull, npm ci, bundle install, clean pod install [NO_PULL=
 	bash $(SCRIPT_TOOLS)/react_native/set_up.sh
 
 run-ios: ## Build and open the app on a specific device or simulator [DEVICE=<UDID>] [SIMULATOR="iPhone 17 Pro"]
+	@bash $(SCRIPT_TOOLS)/react_native/check_tools.sh ios
 	npx react-native run-ios \
 		$(if $(DEVICE),--udid "$(DEVICE)") \
 		$(if $(SIMULATOR),--simulator "$(SIMULATOR)")
 
 run-android: ## Build, install and open the app on a specific device or emulator [DEVICE=<adb serial>]
+	@bash $(SCRIPT_TOOLS)/react_native/check_tools.sh android
 	$(if $(DEVICE),-@adb -s $(DEVICE) reverse tcp:8081 tcp:8081)
 	npx react-native run-android $(if $(DEVICE),--deviceId $(DEVICE))
+
+.PHONY: release-ios
+release-ios:
+	@echo "missing: the environment — make release-ios-<env>, one of FLAVORS in script-tools.properties" >&2; exit 2
 
 release-ios-%: ## Signed IPA to TestFlight and Release/ for an env in FLAVORS, e.g. release-ios-dev [NOTE="..."]
 	bash $(SCRIPT_TOOLS)/react_native/release_ios.sh $* "$(NOTE)"

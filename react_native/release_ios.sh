@@ -16,10 +16,13 @@ envs="$(project_setting "$root" FLAVORS dev)"
 in_list "$env" "$envs" || fail "Unknown environment: '${env}' (one of: $envs)"
 
 step "release iOS — $env"
-[ "$(uname)" = Darwin ] || fail "iOS builds need macOS"
-[ -f "$root/ios/fastlane/Fastfile" ] || fail "ios/fastlane/Fastfile is missing; see react_native in the script-tools README"
+need_xcode
+[ -f "$root/ios/fastlane/Fastfile" ] || missing "ios/fastlane/Fastfile" "restore it from git; react_native in the script-tools README says what goes in it"
 [ -f "$root/ios/fastlane/.env" ] || fail "ios/fastlane/.env is missing; copy ios/fastlane/.env.example and fill it in"
-[ -d "$root/ios/Pods" ] || fail "ios/Pods is missing; run make set-up"
+[ -d "$root/node_modules" ] || missing "node_modules/" "make set-up"
+[ -d "$root/ios/Pods" ] || missing "ios/Pods/" "make set-up"
+command -v bundle >/dev/null 2>&1 || missing "bundler" "gem install bundler" "cd ios && bundle install"
+stop_if_missing "cannot release $env"
 
 dotenv="$root/ios/fastlane/.env"
 rn_require_keys "$dotenv" ASC_KEY_ID ASC_ISSUER_ID
