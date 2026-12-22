@@ -47,11 +47,31 @@ else
   dart_define_file "$TARGET" >/dev/null
 fi
 
-# Demanded only from an app that owns a Firebase backend.
+# Demanded from an app that owns a Firebase backend; from any other, installed when the flavor has them.
+FIREBASE_PAIRS="$(name google-services.json)|android/app/google-services.json
+$(name GoogleService-Info.plist)|ios/Runner/GoogleService-Info.plist"
+STALE=""
 if has_firebase; then
-  PAIRS="$PAIRS$(name google-services.json)|android/app/google-services.json
-$(name GoogleService-Info.plist)|ios/Runner/GoogleService-Info.plist
+  PAIRS="$PAIRS$FIREBASE_PAIRS
 "
+else
+  for pair in $FIREBASE_PAIRS; do
+    SRC_NAME="${pair%%|*}"
+    DST_FILE="${pair#*|}"
+    if [ -f "$SRC/$SRC_NAME" ]; then
+      PAIRS="$PAIRS$pair
+"
+      continue
+    fi
+    [ -f "$DST_FILE" ] || continue
+    # Left by another flavor, it would point this build at that flavor's project. A file of nobody's is not touched.
+    for other in $FLAVORS; do
+      if cmp -s "$SRC/$other/$(basename "$SRC_NAME")" "$DST_FILE"; then
+        STALE="$STALE $DST_FILE"
+        break
+      fi
+    done
+  done
 fi
 
 # functions/ is where the Firebase CLI reads .env from.
@@ -97,6 +117,10 @@ for pair in $PAIRS; do
   mkdir -p "$(dirname "$DST_FILE")"
   cp "$SRC_FILE" "$DST_FILE"
   item "$(pad "$SRC_FILE" "$WIDTH") -> $DST_FILE"
+done
+for f in $STALE; do
+  rm "$f"
+  item "$f removed: another flavor's, and $TARGET has none"
 done
 
 done_msg "$TARGET config installed"
