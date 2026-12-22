@@ -10,7 +10,11 @@ ANDROID_RES_DIR=android/app/src/main/res
 IOS_PROJECT=ios/Runner.xcodeproj/project.pbxproj
 
 # Checked first: both steps read it, so a missing original fails before half a launcher set is written.
-[ -f "$SOURCE" ] || fail "no $SOURCE — the 1024x1024 artwork goes there"
+need_file "$SOURCE" "put the 1024x1024 PNG artwork there, or name yours: APP_ICON_SOURCE=<path>"
+need_flutter
+has_dep flutter_launcher_icons ||
+  missing "flutter_launcher_icons in pubspec.yaml" "$FL pub add --dev flutter_launcher_icons" "then add its flutter_launcher_icons: block"
+stop_if_missing "cannot make the icons"
 
 # $1 = pixel size, $2 = file name. The launch storyboard's image view cannot clip, so the corners are baked in.
 launch_icon() {

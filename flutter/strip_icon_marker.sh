@@ -5,7 +5,9 @@ set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
 SOURCE=${APP_ICON_SOURCE:-assets/images/app_icon.png}
-[ -f "$SOURCE" ] || fail "no $SOURCE — the 1024x1024 artwork goes there"
+need_file "$SOURCE" "put the 1024x1024 PNG artwork there, or name yours: APP_ICON_SOURCE=<path>"
+need_flutter
+stop_if_missing "cannot strip the marker"
 
 step "strip marker"
 # Via a temp beside the original: writing over its own input is how a half-written file becomes the only copy.
