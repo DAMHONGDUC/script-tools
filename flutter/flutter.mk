@@ -71,6 +71,10 @@ build-ios-%:
 upload-ios-%:
 	@bash $(FLUTTER_SCRIPTS)/upload_ipa.sh $*
 
+.PHONY: run env deploy-be release-ios release-android build-ios upload-ios
+run env deploy-be release-ios release-android build-ios upload-ios:
+	$(need_flavor)
+
 # Old names that would now be a guess fail loudly with the new one. Last in the file, below every specific
 # pattern, so make 3.81 still picks the -ios-, -android- and -be- rules above.
 build-ipa-%:

@@ -32,3 +32,9 @@ push: ## Push every submodule, then the project, on its current branch to origin
 # The recipe of a command this platform does not have: says why, and fails so a script calling it stops.
 # Usage, as a whole recipe line: $(call not_on,<reason>)
 not_on = @printf 'make %s: not available on %s — %s\n' '$@' '$(PLATFORM)' '$(1)' >&2; exit 2
+
+# A flavored command typed without its flavor says so, instead of make's "No rule to make target".
+# Usage, in a platform file: the bare names as phony targets, $(need_flavor) as their recipe.
+need_flavor = @flavors="$$(sed -n 's/^[[:space:]]*FLAVORS[[:space:]]*=[[:space:]]*//p' script-tools.properties 2>/dev/null)"; \
+  echo "missing: the flavor — type one of these:" >&2; \
+  for flavor in $${flavors:-dev prod}; do echo "  make $@-$$flavor" >&2; done; exit 2
