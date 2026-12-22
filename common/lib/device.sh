@@ -30,7 +30,8 @@ start_device() {
   if [ "$DEVICE_KIND" = ios-simulator ]; then
     xcrun simctl boot "$DEVICE_ID"
     xcrun simctl bootstatus "$DEVICE_ID" >/dev/null
-    open -a Simulator
+    # The window app is Simulator up to Xcode 26 and Device Hub after it; without one the device still runs.
+    open -a Simulator 2>/dev/null || open -b com.apple.dt.Devices 2>/dev/null || true
     return 0
   fi
 
