@@ -3,6 +3,9 @@
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
+need_flutter
+stop_if_missing "cannot generate code"
+
 step "localizations"
 $FL gen-l10n
 

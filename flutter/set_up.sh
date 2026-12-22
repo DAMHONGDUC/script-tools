@@ -11,6 +11,12 @@ case "${1:-}" in
   *) fail "usage: set_up.sh [--deep]" ;;
 esac
 
+FUNCTIONS_DIR="$(functions_dir)"
+need_flutter
+need_command git "xcode-select --install"
+[ -z "$FUNCTIONS_DIR" ] || need_command npm "$FUNCTIONS_DIR/ needs it: brew install node"
+stop_if_missing "cannot set up"
+
 step "clean"
 $FL clean
 
@@ -104,9 +110,13 @@ if [ -f functions/.env.example ] && [ ! -f functions/.env ]; then
   MISSING="$MISSING functions/.env"
 fi
 
-if [ -d functions ] && command -v npm >/dev/null 2>&1; then
+if [ -n "$FUNCTIONS_DIR" ]; then
   step "cloud functions"
-  (cd functions && npm ci --silent)
+  (cd "$FUNCTIONS_DIR" && npm ci --silent)
+fi
+
+if expects_env_assets && [ ! -d env_assets ]; then
+  warn "missing: env_assets/ — not in git: copy it from your backup or another machine, then: make check-env"
 fi
 
 # iOS resolves every plugin as a Swift Package on the first build — there is no install step here.
