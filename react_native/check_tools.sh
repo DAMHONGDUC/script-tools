@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Names what run-ios or run-android needs and this machine lacks, all at once, before the React Native CLI fails on it.
+# Names what run-<flavor> needs and this machine lacks, all at once, before the React Native CLI fails on it.
 # Usage: <submodule path>/react_native/check_tools.sh ios|android
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 # shellcheck source=../android/lib/need_android.sh
@@ -7,12 +7,12 @@ source "$rn_lib_dir/../../android/lib/need_android.sh"
 
 cd "$(rn_project_root)"
 need_command npx "install Node.js: brew install node"
-need_dir node_modules "make set-up"
+need_dir node_modules "make setup"
 
 case "${1:-}" in
   ios)
     need_xcode
-    need_dir ios/Pods "make set-up"
+    need_dir ios/Pods "make setup"
     ;;
   android)
     need_gradle "$PWD/android"
