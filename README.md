@@ -40,8 +40,8 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 │   │   ├── GoogleService-Info.plist      (opt)
 │   │   ├── google-services.json          (opt)
 │   │   ├── function.env                  (opt)
-│   │   ├── key.properties                (opt)
-│   │   └── upload.jks                    (opt)
+│   │   └── key.properties, upload.jks    (opt) the key of one flavor
+│   ├── keystore/                         (opt) or one key for all: release.keystore, debug.keystore, key.properties
 │   └── fastlane/
 │       ├── fastlane.env
 │       └── AuthKey_<KEY_ID>.p8
@@ -52,7 +52,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 │   ├── fastlane/Fastfile                 in git, imports the shared lanes
 │   └── fastlane/.env                     <= fastlane/fastlane.env
 ├── android/
-│   ├── key.properties                    <= dev/key.properties
+│   ├── key.properties                    <= dev/key.properties, not with keystore/
 │   └── app/google-services.json          <= dev/google-services.json
 ├── functions/.env                        <= dev/function.env
 ├── packages/script-tools/                submodule
@@ -75,6 +75,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make test` | Run the tests | `TEST=<path or class>` |
 | `make analyze` | Lint the code | |
 | `make setup-fastlane` | Create the fastlane files release-ios needs, and install its gems | |
+| `make setup-android-keystore` | Make new Android debug and release keys in env_assets/keystore/ | |
 | `make release-ios-<flavor>` | Build the IPA and send it to TestFlight | `NOTE="<what to test>" ONLY=build\|upload` |
 | `make release-android-<flavor>` | Build the signed APK and AAB into Release/ | `ONLY=apk\|aab` |
 | `make deploy-be-<flavor>` | Deploy the backend | `ONLY=rules\|functions` |

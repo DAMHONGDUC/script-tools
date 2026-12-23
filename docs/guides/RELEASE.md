@@ -42,6 +42,11 @@ A lane of the same name below the import replaces the shared one in that app onl
 | `Gemfile` | `gem 'fastlane'` |
 | Build number | TestFlight's latest plus one, passed to the build; the Xcode project keeps its own |
 
+## Android on Flutter
+
+`make setup-android-keystore` makes the debug and release keys in `env_assets/keystore/`, one release key for every flavor. Back the folder up: without it nobody can update the app they have.
+`android/app/build.gradle.kts` must read it from `rootProject.file("../env_assets/keystore")`; `storeFile` in its `key.properties` is relative to `android/`. Without the folder, each flavor's `key.properties` is installed as `android/key.properties`.
+
 ## CI on Flutter
 
 An app's `.github/workflows/ci.yml` only calls the shared one:
