@@ -90,7 +90,7 @@ $FL build ipa --release "$@"
 # `flutter build ipa` exits 0 when the archive succeeds and only the export fails (no account, no profile), so the
 # IPA itself is the proof. Without this check the lane learns it 2 minutes later as "No IPA under build/ios/ipa".
 ls "$IPA_DIR"/*.ipa >/dev/null 2>&1 ||
-  fail "archive built but no .ipa was exported — no App Store profile for this bundle id on this Mac. Run: cd ios && bundle exec fastlane certificates"
+  fail "archive built but no .ipa was exported — no App Store profile for this bundle id on this Mac. Sign in to Xcode => Settings => Accounts, then run this again; on CI: cd ios && bundle exec fastlane certificates, from a Mac"
 
 # upload_ipa.sh reads it: every flavor writes the same folder, and only this says which one the IPA is.
 printf '%s\n' "$TARGET" >"$IPA_DIR/flavor.txt"

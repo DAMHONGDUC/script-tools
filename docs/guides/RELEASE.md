@@ -2,7 +2,8 @@
 
 ## iOS on Flutter
 
-`make setup-fastlane` writes `ios/Gemfile` and `ios/fastlane/Fastfile` from the Xcode project, and never overwrites one.
+`make setup-fastlane` writes `ios/Gemfile` and `ios/fastlane/Fastfile` from the Xcode project, never overwriting one.
+On a Mac, Xcode signs with the Apple ID in its Settings => Accounts; only CI signs with match.
 The Fastfile holds only what the app is:
 
 ```ruby
@@ -30,7 +31,7 @@ sd_ios_app(
 | `beta` | Build, then upload |
 | `upload` | Upload only |
 | `preflight` | Checks, no build |
-| `certificates` | Makes the signing files with match |
+| `certificates` | Makes the signing files CI uses, with match |
 
 A lane of the same name below the import replaces the shared one in that app only.
 

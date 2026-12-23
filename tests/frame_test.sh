@@ -59,7 +59,7 @@ new_project flutter
 touch pubspec.yaml
 mkdir -p bin ios/Runner.xcodeproj
 # Stands in for bundler: the test installs no gem.
-printf '#!/bin/sh\nexit 0\n' >bin/bundle && chmod +x bin/bundle
+printf '#!/bin/sh\necho "$*" >>"%s/bundle.log"\n' "$PWD" >bin/bundle && chmod +x bin/bundle
 expect_fail "names a missing Xcode project" "missing: ios/Runner.xcodeproj" env PATH="$PWD/bin:$PATH" make setup-fastlane
 expect_no_file ios/Gemfile
 # plutil, which reads the project, is on macOS alone.
@@ -85,6 +85,7 @@ PBXPROJ
   xcode_project com.example.app.Widget
   expect_ok "creates the files" env PATH="$PWD/bin:$PATH" make setup-fastlane
   expect_file ios/Gemfile
+  expect_same "installs the gems, and runs no lane" "$(cat bundle.log)" "install"
   expect_same "the Fastfile lists the app first, then its extension" "$(cat ios/fastlane/Fastfile)" \
     'import "../../packages/script-tools/flutter/fastlane/Fastfile"
 
