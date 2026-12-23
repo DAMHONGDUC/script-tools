@@ -13,6 +13,8 @@ PLATFORM="$1"
 TEMPLATES="$COMMON_DIR/../$PLATFORM/templates/env_assets"
 cd "$(find_project_root script-tools.properties pubspec.yaml package.json settings.gradle.kts settings.gradle project.yml)"
 FLAVORS="$(project_flavors "$PWD")"
+ENV_KEYS="$(project_setting "$PWD" ENV_KEYS)"
+export ENV_KEYS
 
 need_command git "xcode-select --install"
 need_command python3 "xcode-select --install"

@@ -12,6 +12,8 @@ done
 PLATFORM="$1"
 cd "$(find_project_root script-tools.properties pubspec.yaml package.json settings.gradle.kts settings.gradle project.yml)"
 FLAVORS="$(project_flavors "$PWD")"
+ENV_KEYS="$(project_setting "$PWD" ENV_KEYS)"
+export ENV_KEYS
 
 refuse_old_layout "$PLATFORM"
 need_env_assets

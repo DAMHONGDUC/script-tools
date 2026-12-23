@@ -32,13 +32,19 @@ read_property() {
   printf '%s\n' "${value:-$fallback}"
 }
 
-# Prints a setting from <project>/script-tools.properties, the per-project config every script reads.
+# Prints a setting the project's Makefile holds, `KEY := value`; an older project keeps them in script-tools.properties.
+# Read as text, so a script started without make finds the same value: nothing in it is expanded.
 # Usage: project_setting <project root> <key> [fallback]
 project_setting() {
-  read_property "$1/script-tools.properties" "$2" "${3:-}"
+  local value=""
+  if [ -f "$1/Makefile" ]; then
+    value="$(sed -nE "s/^$2[[:space:]]*[:?]?=[[:space:]]*//p" "$1/Makefile" | tail -1 | sed -E 's/(^|[[:space:]]+)#.*$//; s/[[:space:]]+$//')"
+  fi
+  [ -n "$value" ] || value="$(read_property "$1/script-tools.properties" "$2" "${3:-}")"
+  printf '%s\n' "$value"
 }
 
-# The flavors of a project: FLAVORS in its script-tools.properties, default "dev prod".
+# The flavors of a project: FLAVORS in its Makefile, default "dev prod".
 project_flavors() { project_setting "$1" FLAVORS "dev prod"; }
 
 capitalize() {

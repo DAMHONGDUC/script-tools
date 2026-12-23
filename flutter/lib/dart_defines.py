@@ -1,24 +1,19 @@
 """The keys of a Flutter app's env.json: the ones every app has, then the project's own. Names only, never a value.
 
-A project adds its keys in script-tools.properties: ENV_KEYS=API_URL OTHER_KEY.
+A project adds its keys in its Makefile: ENV_KEYS := API_URL OTHER_KEY.
 Run from the project root: dart_defines.py <flavor> prints a blank env.json; with --missing, the keys the flavor's env.json lacks.
 """
 
 import json
-import re
+import os
 import sys
 
 BASE_KEYS = ["ENV"]
 
 
 def project_keys():
-    """ENV_KEYS of script-tools.properties; none when the project adds none."""
-    try:
-        with open("script-tools.properties", encoding="utf-8") as file:
-            found = re.findall(r"^[ \t]*ENV_KEYS[ \t]*=(.*)$", file.read(), re.MULTILINE)
-    except OSError:
-        return []
-    return found[-1].split() if found else []
+    """ENV_KEYS of the project's Makefile, which the calling script reads and exports; none when the project adds none."""
+    return os.environ.get("ENV_KEYS", "").split()
 
 
 def expected_defines():

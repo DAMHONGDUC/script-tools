@@ -25,7 +25,9 @@ need_env_assets() {
 # Writes env_assets/<flavor>/env.sample.json: the base keys and the project's ENV_KEYS, blank. One already there is kept
 # (owner's rule); delete it for a new one. Then names the keys env.json lacks. Usage: write_env_sample <flavor>
 write_env_sample() {
-  local sample="env_assets/$1/env.sample.json" script lacking
+  local sample="env_assets/$1/env.sample.json" script lacking ENV_KEYS
+  ENV_KEYS="$(project_setting "$PWD" ENV_KEYS)"
+  export ENV_KEYS
   script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../flutter/lib" && pwd)/dart_defines.py"
   if [ -e "$sample" ]; then
     item "kept     $sample"
