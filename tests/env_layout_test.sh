@@ -78,6 +78,49 @@ EOF
   expect_ok "the printed commands fix it" make env-dev
 }
 
+# One key for every flavor, in env_assets/keystore/.
+test_keystore() {
+  new_project flutter "APP_NAME=Made, up"
+  mkdir -p android/app lib
+  printf 'name: app\n' >pubspec.yaml
+  expect_fail "wants env_assets/ first" "missing: env_assets/" make setup-android-keystore
+  expect_ok "setup-env creates the tree" make setup-env
+  if ! keytool -help >/dev/null 2>&1; then
+    pass "no keytool on this machine: the keys are not made"
+    return 0
+  fi
+
+  expect_fail "a short password is refused" "too short: 3 typed" sh -c 'printf "abc\n" | make setup-android-keystore'
+  expect_fail "a password key.properties cannot hold is refused" "a space, a backslash" sh -c 'printf "%s\n" "abc def" | make setup-android-keystore'
+  expect_no_file env_assets/keystore
+  local output
+  output="$(printf 'made-up-secret\nmade-up-secret\n' | make setup-android-keystore 2>&1)"
+  for file in release.keystore debug.keystore key.properties; do
+    expect_file "env_assets/keystore/$file"
+  done
+  expect_silent "the password is not printed" "made-up-secret" printf '%s' "$output"
+  expect_ok "a Gradle file that does not read the folder is named" grep -q "does not read env_assets/keystore/" <<<"$output"
+  expect_ok "the password opens the release key" keytool -list -keystore env_assets/keystore/release.keystore -storepass made-up-secret
+  expect_ok "storeFile leads there from android/" sh -c 'cd android && test -f "$(sed -n "s/^storeFile=//p" ../env_assets/keystore/key.properties)"'
+  expect_silent "check-env finds nothing wrong with it" "keystore/key.properties: |keystore/key.properties .*(not set|missing)" make check-env
+  expect_ok "and checks no key per flavor" sh -c '! make check-env 2>&1 | grep -q "dev/key.properties"'
+
+  local before
+  before="$(cat env_assets/keystore/* | shasum)"
+  expect_fail "a no keeps the keys" "nothing was changed" sh -c 'echo n | make setup-android-keystore'
+  expect_same "and changes nothing" "$before" "$(cat env_assets/keystore/* | shasum)"
+  sign dev ../env_assets/dev/upload.jks
+  cp env_assets/dev/key.properties android/key.properties
+  expect_ok "a yes makes new ones, with a random password" sh -c 'printf "y\n\n" | make setup-android-keystore'
+  expect_ok "the old ones are kept" sh -c 'test -f env_assets/keystore/old/*/env_assets/keystore/release.keystore && test -f env_assets/keystore/old/*/env_assets/dev/upload.jks'
+  expect_no_file android/key.properties
+  rm -f env_assets/prod/key.properties
+  expect_ok "setup-env runs again" make setup-env
+  expect_no_file env_assets/prod/key.properties
+  rm env_assets/keystore/release.keystore
+  expect_fail "a key that is not there is named" "storeFile points to a file that does not exist" make check-env
+}
+
 test_react_native() {
   new_project react_native
   mkdir -p ios/fastlane android/app
@@ -138,7 +181,7 @@ test_tracked() {
   expect_no_file env_assets/prod
 }
 
-for platform in flutter react_native android ios tracked; do
+for platform in flutter keystore react_native android ios tracked; do
   section "env — $platform"
   "test_$platform"
 done
