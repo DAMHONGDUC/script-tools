@@ -5,24 +5,12 @@
 # Usage: <script-tools>/flutter/set_up_android_keystore.sh
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+source "$FLUTTER_TOOLS_DIR/lib/android_keystore.sh"
 
-KEYS="env_assets/keystore"
-# The app's own: ~/.android/debug.keystore signs every other app on this machine and is left alone.
-DEBUG_KEY="$KEYS/debug.keystore"
-RELEASE_KEY="$KEYS/release.keystore"
-PROPERTIES="$KEYS/key.properties"
-STUDIO_JAVA="/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin"
 # A comma would end the name inside a certificate.
 APP="$(project_setting "$PROJECT_DIR" APP_NAME "$(basename "$PROJECT_DIR")" | tr -d ',')"
 
-# macOS has a keytool that only says Java is missing, so it is run once to find out.
-if ! keytool -help >/dev/null 2>&1; then
-  if [ -x "$STUDIO_JAVA/keytool" ]; then
-    PATH="$STUDIO_JAVA:$PATH"
-  else
-    missing "keytool" "install Android Studio, or a JDK: brew install openjdk"
-  fi
-fi
+need_keytool
 need_dir android "create the Android app: flutter create --platforms=android ."
 need_env_assets
 expects_env_assets || missing "env_assets/ in .gitignore" "make setup-env adds it"
@@ -80,14 +68,11 @@ while :; do
   warn "the two do not match"
 done
 export KEY_PASSWORD
-# What the Android tools use for every debug key; it protects nothing, so it is not asked.
-export DEBUG_PASSWORD=android
 
 umask 077
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# Passwords go through the environment: on the command line they show in the process list.
 # Usage: make_key <file> <alias> <name> <variable holding the password>
 make_key() {
   keytool -genkeypair -keystore "$1" -storetype PKCS12 -alias "$2" -keyalg RSA -keysize 2048 -validity 10000 \
@@ -118,14 +103,8 @@ for file in "$DEBUG_KEY" "$RELEASE_KEY" "$PROPERTIES"; do
   ok "created  $file"
 done
 
-# Usage: print_certificate <title> <file> <alias> <variable holding the password>
-print_certificate() {
-  step "$1 certificate, for the Firebase console"
-  keytool -list -v -keystore "$2" -alias "$3" -storepass:env "$4" 2>/dev/null |
-    sed -nE 's/^[[:space:]]*(SHA1|SHA256): /\1 /p' | while read -r line; do item "$line"; done
-}
-print_certificate debug "$work/debug.keystore" androiddebugkey DEBUG_PASSWORD
-print_certificate release "$work/release.keystore" upload KEY_PASSWORD
+print_certificate debug "$work/debug.keystore" DEBUG_PASSWORD
+print_certificate release "$work/release.keystore" KEY_PASSWORD
 
 warn "back up $KEYS/ off this machine: without them the app can never be updated"
 if ! grep -qs "$KEYS" android/app/build.gradle android/app/build.gradle.kts; then
