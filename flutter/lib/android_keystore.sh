@@ -25,6 +25,9 @@ need_keytool() {
 print_certificate() {
   local text
   step "$1 certificate, for the Firebase console"
-  text="$(LC_ALL=C keytool -J-Duser.language=en -list -v -keystore "$2" -storepass:env "$3" 2>&1)" || fail "keytool cannot open $2: is its password the one in $PROPERTIES?"
-  sed -nE 's/^[[:space:]]*(SHA1|SHA256): /\1 /p' <<<"$text" | while read -r line; do item "$line"; done
+  # On a key made a moment ago keytool can print it all and still exit 1, so the fingerprints decide.
+  text="$(LC_ALL=C keytool -J-Duser.language=en -list -v -keystore "$2" -storepass:env "$3" 2>&1)" || true
+  text="$(sed -nE 's/^[[:space:]]*(SHA1|SHA256): /\1 /p' <<<"$text")"
+  [ -n "$text" ] || fail "keytool cannot open $2: is its password the one in $PROPERTIES?"
+  while read -r line; do item "$line"; done <<<"$text"
 }
