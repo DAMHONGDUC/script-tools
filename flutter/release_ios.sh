@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One flavor's iOS release: install its config, then build the IPA and ship it to TestFlight. Runs unattended.
-# Usage: [ONLY=build|upload] <script-tools>/flutter/release_ios.sh <flavor> [release note]
+# One flavor's iOS release: install its config, then build the IPA; SEND_TO=testflight ships it too. Runs unattended.
+# Usage: [SEND_TO=testflight] [ONLY=upload] <script-tools>/flutter/release_ios.sh <flavor> [release note]
 #
 # It does not set up first: a tree that needs restoring is restored by set_up.sh, on purpose.
 # It deploys no backend: that is deploy_backend.sh, its own command (owner's rule).
@@ -13,14 +13,15 @@ main() {
   TARGET="${1:-}"
   require_flavor "$TARGET" "release_ios.sh <flavor> [release note]"
 
-  # The two halves alone: a build to look at, and the retry when TestFlight was not reached.
-  case "${ONLY:-}" in
-    build)
-      install_flavor_config "$TARGET"
-      exec bash "$FLUTTER_TOOLS_DIR/build_ipa.sh" "$TARGET"
-      ;;
-    upload) exec bash "$FLUTTER_TOOLS_DIR/upload_ipa.sh" "$TARGET" ;;
-  esac
+  if [ "${SEND_TO:-}" != testflight ]; then
+    [ "${ONLY:-}" != upload ] || fail "ONLY=upload sends the IPA: make release-ios-$TARGET testflight ONLY=upload"
+    install_flavor_config "$TARGET"
+    bash "$FLUTTER_TOOLS_DIR/build_ipa.sh" "$TARGET"
+    info "not sent — to send this IPA: make release-ios-$TARGET testflight ONLY=upload"
+    return 0
+  fi
+  # The retry when TestFlight was not reached.
+  [ "${ONLY:-}" != upload ] || exec bash "$FLUTTER_TOOLS_DIR/upload_ipa.sh" "$TARGET"
 
   # Travels as an environment variable, never a fastlane argument: spaces would split it and a backtick would run.
   RELEASE_NOTES="${2:-${NOTE:-${RELEASE_NOTES:-}}}"

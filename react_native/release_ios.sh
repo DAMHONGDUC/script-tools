@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds a signed App Store IPA, uploads it to TestFlight and copies it into <project>/Release/.
-# Usage: [NOTE="..."] [ONLY=build|upload] <submodule path>/react_native/release_ios.sh <env> [note]
+# Builds a signed App Store IPA into <project>/Release/; SEND_TO=testflight uploads it too.
+# Usage: [SEND_TO=testflight] [NOTE="..."] [ONLY=upload] <submodule path>/react_native/release_ios.sh <env> [note]
 #
 # fastlane does the build and upload through react_native/fastlane/Fastfile, which the project's
 # ios/fastlane/Fastfile imports. Signing and upload read the team id and an App Store Connect API key
@@ -13,6 +13,10 @@ root="$(rn_project_root)"
 env="${1:-}"
 note="${2:-${NOTE:-}}"
 only="${ONLY:-}"
+if [ "${SEND_TO:-}" != testflight ]; then
+  [ "$only" != upload ] || fail "ONLY=upload sends the IPA: make release-ios-$env testflight ONLY=upload"
+  only=build
+fi
 in_list "$env" "$FLAVORS" || fail "Unknown environment: '${env}' (one of: $FLAVORS)"
 
 step "release iOS — $env"
@@ -50,10 +54,10 @@ fi
 
 if [ "$only" = upload ]; then
   [ -f "$output_dir/$scheme.ipa" ] && [ -f "$output_dir/version.txt" ] ||
-    fail "no IPA to upload in ios/build/release — make release-ios-$env ONLY=build"
+    fail "no IPA to upload in ios/build/release — make release-ios-$env"
   # dev and prod write the same folder, so the IPA says which one it is.
   [ "$(cat "$output_dir/flavor.txt" 2>/dev/null)" = "$env" ] ||
-    fail "the IPA in ios/build/release is not a $env build — make release-ios-$env ONLY=build"
+    fail "the IPA in ios/build/release is not a $env build — make release-ios-$env"
 else
   rm -rf "$output_dir"
   mkdir -p "$output_dir"
@@ -71,7 +75,7 @@ published="$(publish_release_file "$root" "$output_dir/$scheme.ipa" "$env-$app_n
 print_release_summary "$published"
 
 if [ "$only" = build ]; then
-  done_msg "$env $version built — send it: make release-ios-$env ONLY=upload"
+  done_msg "$env $version built — send it: make release-ios-$env testflight ONLY=upload"
 else
   done_msg "$env $version is on TestFlight"
 fi
