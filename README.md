@@ -56,8 +56,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 │   └── app/google-services.json          <= dev/google-services.json
 ├── functions/.env                        <= dev/function.env
 ├── packages/script-tools/                submodule
-├── script-tools.properties
-└── Makefile                              PLATFORM := flutter
+└── Makefile                              PLATFORM := flutter, and the settings
 ```
 
 ### Commands
@@ -103,8 +102,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 ├── ios/fastlane/.env                     <= fastlane/fastlane.env
 ├── android/key.properties                <= dev/key.properties
 ├── packages/script-tools/                submodule
-├── script-tools.properties
-└── Makefile                              PLATFORM := react_native
+└── Makefile                              PLATFORM := react_native, and the settings
 ```
 
 ### Commands
@@ -139,8 +137,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 ├── key.properties                        <= dev/key.properties
 ├── app/google-services.json              <= dev/google-services.json
 ├── packages/script-tools/                submodule
-├── script-tools.properties
-└── Makefile                              PLATFORM := android
+└── Makefile                              PLATFORM := android, and the settings
 ```
 
 ### Commands
@@ -173,8 +170,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 │   │   └── GoogleService-Info.plist      (opt) => the path IOS_GOOGLE_PLIST names
 │   └── fastlane/                         for release-ios, not written yet
 ├── packages/script-tools/                submodule
-├── script-tools.properties
-└── Makefile                              PLATFORM := ios
+└── Makefile                              PLATFORM := ios, and the settings
 ```
 
 ### Commands
@@ -196,7 +192,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 
 ## Settings
 
-Lines `KEY=value` in `script-tools.properties`; every one may be left out.
+Lines `KEY := value` in the `Makefile`, above `include`; every one may be left out. Read as text, so `$(...)` is not expanded.
 
 | Key | Default | On |
 |---|---|---|

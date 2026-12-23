@@ -18,15 +18,14 @@ flunk() {
 }
 
 # An empty project of a platform, in a git repository, and moves into it.
-# Usage: new_project <platform> ["<line of script-tools.properties>"]
+# Usage: new_project <platform> ["<setting line of the Makefile>"]
 new_project() {
   local dir="$WORK/$1-$RANDOM"
   mkdir -p "$dir/packages"
   cd "$dir" || exit 1
   git init -q
   ln -s "$REPO" packages/script-tools
-  printf 'FLAVORS=dev prod\n%s\n' "${2:-}" >script-tools.properties
-  printf 'PLATFORM := %s\nSCRIPT_TOOLS := packages/script-tools\ninclude $(SCRIPT_TOOLS)/common/commands.mk\n' "$1" >Makefile
+  printf 'PLATFORM := %s\nFLAVORS := dev prod\n%s\nSCRIPT_TOOLS := packages/script-tools\ninclude $(SCRIPT_TOOLS)/common/commands.mk\n' "$1" "${2:-}" >Makefile
 }
 
 # Usage: expect_ok "<what>" <command...>

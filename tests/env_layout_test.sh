@@ -32,7 +32,7 @@ test_flutter() {
 EOF
   echo "const other = String.fromEnvironment('ONLY_IN_CODE');" >lib/a.dart
   expect_same "a project that adds no key has the base ones" '{"ENV":"dev"}' "$(python3 -I packages/script-tools/flutter/lib/dart_defines.py dev | tr -d '\n ')"
-  echo 'ENV_KEYS=API_URL' >>script-tools.properties
+  echo 'ENV_KEYS := API_URL   # its own' >>Makefile
 
   expect_ok "setup-env creates the tree" make setup-env
   for file in dev/env.json prod/env.json dev/Info.plist dev/key.properties fastlane/fastlane.env; do
@@ -58,8 +58,8 @@ EOF
   expect_ok "check-env passes when complete" make check-env
   expect_silent "check-env prints no value" "made-up-secret|dXNlcjp0b2tlbg|dev.example.com" make check-env
 
-  cp script-tools.properties settings.bak
-  sed -i.old 's/^ENV_KEYS=.*/ENV_KEYS=API_URL NEW_KEY/' script-tools.properties
+  cp Makefile settings.bak
+  sed -i.old 's/^ENV_KEYS :=.*/ENV_KEYS := API_URL NEW_KEY/' Makefile
   expect_ok "check-env names a key env.json lacks" sh -c 'make check-env 2>&1 | grep -q "env.json: lacks NEW_KEY"'
   expect_ok "env-dev names it too" sh -c 'make env-dev 2>&1 | grep -q "env.json lacks NEW_KEY"'
   expect_ok "a sample already there is kept" sh -c '! grep -q NEW_KEY env_assets/dev/env.sample.json'
@@ -67,7 +67,11 @@ EOF
   expect_ok "env-dev runs without one" make env-dev
   expect_ok "and makes it, with the new key" grep -q '"NEW_KEY": ""' env_assets/dev/env.sample.json
   expect_silent "without a value from env.json" "dev.example.com" cat env_assets/dev/env.sample.json
-  mv settings.bak script-tools.properties
+  sed '/^ENV_KEYS/d' settings.bak >Makefile
+  echo 'ENV_KEYS=OLD_KEY' >script-tools.properties
+  expect_ok "a project that still has script-tools.properties is read" sh -c 'make check-env 2>&1 | grep -q "env.json: lacks OLD_KEY"'
+  rm script-tools.properties
+  mv settings.bak Makefile
   expect_ok "env-dev installs" make env-dev
   expect_ok "the dev key is installed" grep -q keyAlias=dev android/key.properties
   expect_ok "the credentials are installed" cmp env_assets/fastlane/fastlane.env ios/fastlane/.env
