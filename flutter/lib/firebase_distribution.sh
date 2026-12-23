@@ -50,7 +50,7 @@ need_firebase_distribution() {
   for group in ${FIREBASE_TESTER_GROUPS//,/ }; do
     printf '%s\n' "$groups" | grep -qxF -- "$group" ||
       missing "the tester group $group" "make it and add the testers' emails: $console/appdistribution => Testers & Groups" \
-        "another alias: FIREBASE_TESTER_GROUPS in script-tools.properties"
+        "another alias: FIREBASE_TESTER_GROUPS in the Makefile"
   done
 }
 

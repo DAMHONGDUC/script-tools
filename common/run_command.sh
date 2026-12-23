@@ -62,7 +62,7 @@ case "$SCRIPT" in
 esac
 
 if [ -n "$FLAVOR" ] && ! in_list "$FLAVOR" "$FLAVORS"; then
-  stop "unknown flavor: $FLAVOR" "one of: ${FLAVORS// /, } (FLAVORS in script-tools.properties)"
+  stop "unknown flavor: $FLAVOR" "one of: ${FLAVORS// /, } (FLAVORS in the Makefile)"
 fi
 
 # `ONLY=uplaod` must not become a whole release, so a value the frame does not list stops here.

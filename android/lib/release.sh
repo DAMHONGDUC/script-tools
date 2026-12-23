@@ -2,7 +2,7 @@
 # Gradle release build shared by build_release_apk.sh and build_release_aab.sh. Source this file.
 #
 # Clears every build output, runs unit tests, builds the signed release, and replaces the previous file of the
-# same flavor and format in <project>/Release/. Settings come from <project>/script-tools.properties (see README.md).
+# same flavor and format in <project>/Release/. Settings come from the Makefile (see README.md).
 set -euo pipefail
 
 android_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,14 +55,14 @@ build_android_release() {
     bundle_dir="${flavor}Release"
     file_suffix="$flavor-release"
   elif [ -n "${FLAVOR:-}" ]; then
-    echo "FLAVOR is set but script-tools.properties lists no FLAVORS" >&2
+    echo "FLAVOR is set but the Makefile lists no FLAVORS" >&2
     exit 1
   fi
 
   cd "$root"
   use_studio_jdk
   need_gradle "$root"
-  [ -f "$version_file" ] || warn "missing: $version_file — the output's name carries no version; VERSION_FILE in script-tools.properties names it"
+  [ -f "$version_file" ] || warn "missing: $version_file — the output's name carries no version; VERSION_FILE in the Makefile names it"
   stop_if_missing "cannot build the $format"
 
   echo "==> 1/4 Clearing build outputs"
@@ -95,7 +95,7 @@ build_android_release() {
 
   echo "==> 4/4 Verifying signature"
   if [ ! -f "$key_properties" ]; then
-    warn "missing: $key_properties — the $format is UNSIGNED and cannot be installed or uploaded; ANDROID_KEY_PROPERTIES in script-tools.properties names the file" >&2
+    warn "missing: $key_properties — the $format is UNSIGNED and cannot be installed or uploaded; ANDROID_KEY_PROPERTIES in the Makefile names the file" >&2
   elif [ "$format" = "apk" ]; then
     local sdk build_tools
     sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"

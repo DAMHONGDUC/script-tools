@@ -26,7 +26,7 @@ else
   DT="dart"
 fi
 
-# The flavors every flavored script accepts: FLAVORS in script-tools.properties, default "dev prod".
+# The flavors every flavored script accepts: FLAVORS in the Makefile, default "dev prod".
 FLAVORS="$(project_flavors "$PROJECT_DIR")"
 
 # Fails with the usage line unless $1 is one of FLAVORS.
