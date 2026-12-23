@@ -50,9 +50,68 @@ done
 
 section "frame — options"
 new_project flutter
-expect_fail "a value ONLY does not take" "one of: build, upload" make release-ios-dev ONLY=uplaod
+expect_fail "a value ONLY does not take" "one of: upload" make release-ios-dev ONLY=uplaod
+expect_fail "a place an IPA does not go" "does not send to firebase" make release-ios-dev firebase
+expect_fail "a place an APK does not go" "does not send to testflight" make release-android-dev testflight
+expect_fail "a place without a command" "no command named firebase" make firebase
+expect_fail "a place after a command that sends nothing" "does not send to testflight" make test testflight
 new_project android
 expect_fail "a command the platform lacks says why" "an IPA is an iOS build" make release-ios-dev
+
+section "release — iOS"
+new_project flutter
+touch pubspec.yaml
+expect_fail "uploading without saying where" "make release-ios-dev testflight ONLY=upload" make release-ios-dev ONLY=upload
+expect_fail "testflight reaches the upload" "missing: build/ios/ipa" make release-ios-dev testflight ONLY=upload
+
+section "release — Android"
+new_project flutter
+mkdir -p bin android/app
+echo 'version: 1.2.0+7' >pubspec.yaml
+echo '    applicationId = "com.example.app"' >android/app/build.gradle.kts
+echo '{ "projects": { "prod": "example-prod" } }' >.firebaserc
+# Stand in for flutter and the Firebase CLI: nothing is built, nothing leaves the machine.
+cat >bin/flutter <<'FLUTTER'
+#!/bin/sh
+case "$2" in apk) out=build/app/outputs/flutter-apk/app-release.apk ;; *) out=build/app/outputs/bundle/release/app-release.aab ;; esac
+mkdir -p "$(dirname "$out")" && echo "$2" >"$out"
+FLUTTER
+cat >bin/firebase <<'FIREBASE'
+#!/bin/sh
+case "$1" in
+  apps:list) cat apps.json ;;
+  appdistribution:groups:list) cat groups.json ;;
+  *) printf '%s\n' "$@" >sent.txt ;;
+esac
+FIREBASE
+chmod +x bin/flutter bin/firebase
+release() { env PATH="$PWD/bin:$PATH" make "$@"; }
+echo '{"status":"error","error":"no login"}' >apps.json
+echo '{"status":"success","result":{"groups":[]}}' >groups.json
+expect_ok "builds" release release-android-prod
+expect_same "the APK and the AAB" "$(ls Release)" "$(ls Release | grep -E '^prod-.*-1\.2\.0-7\.(aab|apk)$')"
+expect_same "both of them" "$(ls Release | wc -l | tr -d ' ')" 2
+expect_no_file sent.txt
+rm -rf Release
+expect_fail "names a flavor without a project" "a Firebase project for dev" release release-android-dev firebase
+expect_fail "names a missing login" "access to the Firebase project example-prod" release release-android-prod firebase
+echo '{"status":"success","result":[{"packageName":"com.example.app.other","appId":"1:1:android:other"}]}' >apps.json
+expect_fail "names a missing app" "the Android app com.example.app in example-prod" release release-android-prod firebase
+expect_fail "and a missing group" "the tester group testers" release release-android-prod firebase
+expect_no_file Release
+echo '{"status":"success","result":[{"packageName":"com.example.app.other","appId":"1:1:android:other"},{"packageName":"com.example.app","appId":"1:1:android:mine"}]}' >apps.json
+echo '{"status":"success","result":{"groups":[{"name":"projects/1/groups/testers"}]}}' >groups.json
+expect_fail "an AAB is not sent" "leave ONLY=aab out" release release-android-prod firebase ONLY=aab
+expect_ok "builds and sends" release release-android-prod firebase NOTE='try "the" `date`'
+expect_same "the APK, the app, the group and the note" "$(cat sent.txt)" "appdistribution:distribute
+$(pwd -P)/Release/$(ls Release | grep 'apk$')
+--app
+1:1:android:mine
+--groups
+testers
+--release-notes
+prod - 1.2.0 (7)
+try \"the\" \`date\`"
 
 section "setup-fastlane"
 new_project flutter

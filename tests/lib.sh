@@ -7,7 +7,7 @@ trap 'rm -rf "$WORK"' EXIT
 FAILED=0 PASSED=0
 export NO_COLOR=1
 # A runner's own settings must not steer the project under test.
-unset PROJECT_ROOT ON DEVICE TEST ONLY NOTE STRIP DRY_RUN MAKEFLAGS MAKELEVEL
+unset PROJECT_ROOT ON DEVICE TEST ONLY NOTE SEND_TO STRIP DRY_RUN MAKEFLAGS MAKELEVEL
 
 section() { printf '\n%s\n' "$1"; }
 pass() { PASSED=$((PASSED + 1)); printf '  ok    %s\n' "$1"; }
