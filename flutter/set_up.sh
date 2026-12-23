@@ -66,27 +66,8 @@ if [ -f .gitmodules ]; then
   '
 fi
 
-step "dependencies"
-$FL pub get
-# Local packages carry their own tests and analysis, so each resolves on its own too — and so does every package
-# nested one level inside one: the design kit is one package per generation under its own packages/.
-for pubspec in packages/*/pubspec.yaml packages/*/packages/*/pubspec.yaml; do
-  [ -f "$pubspec" ] || continue
-  package="$(dirname "$pubspec")"
-  (cd "$package" && $FL pub get)
-done
-(cd "$FLUTTER_TOOLS_DIR/dart" && $DT pub get >/dev/null)
-
-step "localizations"
-$FL gen-l10n
-
-if has_dep build_runner; then
-  step "code generation"
-  # build_runner 2.15 deletes conflicting outputs by default; passing the old flag warns on every run.
-  $DT run build_runner build
-else
-  info "no build_runner in pubspec.yaml, nothing to generate"
-fi
+bash "$FLUTTER_TOOLS_DIR/get_packages.sh"
+bash "$FLUTTER_TOOLS_DIR/generate_code.sh"
 
 if [ -n "$FUNCTIONS_DIR" ]; then
   step "cloud functions"
