@@ -27,7 +27,7 @@ find_project_root() {
 read_property() {
   local file="$1" key="$2" fallback="${3:-}" value=""
   if [ -f "$file" ]; then
-    value="$(grep -E "^[[:space:]]*$key[[:space:]]*=" "$file" | tail -1 | sed -E "s/^[^=]*=[[:space:]]*//; s/[[:space:]]+$//" || true)"
+    value="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$file" | tail -1 | sed -E "s/^[^=]*=[[:space:]]*//; s/[[:space:]]+$//" || true)"
   fi
   printf '%s\n' "${value:-$fallback}"
 }
