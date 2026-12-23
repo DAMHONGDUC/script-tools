@@ -1,0 +1,56 @@
+name: Flutter CI
+# Called by an app's own workflow: docs/guides/RELEASE.md.
+on:
+  workflow_call:
+    inputs:
+      apt_packages:
+        description: System packages the tests need, such as libsqlite3-dev
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    # A test that hangs would otherwise hold the runner for six hours.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The head of each submodule's branch, as `make pull` gives a developer, not the commit the app recorded.
+      # A green run proves the app against those heads; when CI and a laptop disagree, look here first.
+      - name: Follow the submodules' branches
+        run: git submodule update --remote --recursive
+
+      - name: Read the pinned Flutter version
+        id: sdk
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: true
+
+      - name: System packages
+        if: inputs.apt_packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt_packages }}
+        run: sudo apt-get update && sudo apt-get install -y $PACKAGES
+
+      - name: Dependencies
+        run: bash packages/script-tools/flutter/get_packages.sh
+
+      - name: Generated code
+        run: bash packages/script-tools/flutter/generate_code.sh
+
+      - name: Analyze
+        run: bash packages/script-tools/flutter/analyze_code.sh
+
+      - name: Test
+        run: bash packages/script-tools/flutter/run_tests.sh

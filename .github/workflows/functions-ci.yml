@@ -1,0 +1,35 @@
+name: Functions CI
+# Called by an app's own workflow, as a job apart from Flutter's: a Dart failure must not hide a broken function.
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: The folder of the functions' package.json
+        type: string
+        default: functions
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ inputs.directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Node version is the functions' own runtime, from `engines`.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ inputs.directory }}/package.json
+          cache: npm
+          cache-dependency-path: ${{ inputs.directory }}/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm run build
+      - run: npm test

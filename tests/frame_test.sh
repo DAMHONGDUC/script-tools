@@ -62,7 +62,15 @@ for platform in $PLATFORMS; do
 done
 
 section "paths CI calls"
-for path in generate_code analyze_code run_tests build_ipa prepare_env set_up check_env; do
+for path in get_packages generate_code analyze_code run_tests build_ipa prepare_env set_up check_env; do
   expect_file "$REPO/flutter/$path.sh"
+done
+
+section "shared workflows"
+for workflow in "$REPO"/.github/workflows/*-ci.yml; do
+  if grep -q '^  workflow_call:' "$workflow"; then pass "$(basename "$workflow") can be called"; else flunk "$(basename "$workflow") has no workflow_call"; fi
+  while read -r script; do
+    expect_file "$REPO/$script"
+  done < <(grep -oE 'packages/script-tools/[a-z_/]+\.sh' "$workflow" | sed 's#^packages/script-tools/##')
 done
 finish
