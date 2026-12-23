@@ -37,7 +37,7 @@ main() {
   need_flutter
   need_flavor_config
   need_xcode
-  need_file ios/fastlane/Fastfile "restore it from git, or write it: docs/guides/RELEASE.md in script-tools says what goes in it"
+  need_file ios/fastlane/Fastfile "restore it from git, or create it: make setup-fastlane"
   need_bundle ios
   stop_if_missing "cannot release $TARGET"
 

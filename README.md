@@ -48,6 +48,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 ├── ios/
 │   ├── Runner/Info.plist                 <= dev/Info.plist
 │   ├── Runner/GoogleService-Info.plist   <= dev/GoogleService-Info.plist
+│   ├── Gemfile                           in git, names fastlane
 │   ├── fastlane/Fastfile                 in git, imports the shared lanes
 │   └── fastlane/.env                     <= fastlane/fastlane.env
 ├── android/
@@ -73,6 +74,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make run-<flavor>` | Run the app in debug | `DEVICE=<id> ON=ios\|android` |
 | `make test` | Run the tests | `TEST=<path or class>` |
 | `make analyze` | Lint the code | |
+| `make setup-fastlane` | Create the fastlane files release-ios needs, and install its gems | |
 | `make release-ios-<flavor>` | Build the IPA and send it to TestFlight | `NOTE="<what to test>" ONLY=build\|upload` |
 | `make release-android-<flavor>` | Build the signed APK and AAB into Release/ | `ONLY=apk\|aab` |
 | `make deploy-be-<flavor>` | Deploy the backend | `ONLY=rules\|functions` |

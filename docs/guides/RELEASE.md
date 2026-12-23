@@ -2,7 +2,8 @@
 
 ## iOS on Flutter
 
-`ios/fastlane/Fastfile` holds only what the app is:
+`make setup-fastlane` writes `ios/Gemfile` and `ios/fastlane/Fastfile` from the Xcode project, and never overwrites one.
+The Fastfile holds only what the app is:
 
 ```ruby
 import "../../packages/script-tools/flutter/fastlane/Fastfile"

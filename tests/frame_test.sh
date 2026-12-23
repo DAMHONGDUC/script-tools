@@ -54,6 +54,52 @@ expect_fail "a value ONLY does not take" "one of: build, upload" make release-io
 new_project android
 expect_fail "a command the platform lacks says why" "an IPA is an iOS build" make release-ios-dev
 
+section "setup-fastlane"
+new_project flutter
+touch pubspec.yaml
+mkdir -p bin ios/Runner.xcodeproj
+# Stands in for bundler: the test installs no gem.
+printf '#!/bin/sh\nexit 0\n' >bin/bundle && chmod +x bin/bundle
+expect_fail "names a missing Xcode project" "missing: ios/Runner.xcodeproj" env PATH="$PWD/bin:$PATH" make setup-fastlane
+expect_no_file ios/Gemfile
+# plutil, which reads the project, is on macOS alone.
+if command -v plutil >/dev/null 2>&1; then
+  # Usage: xcode_project "<bundle id of the widget>"
+  xcode_project() {
+    cat >ios/Runner.xcodeproj/project.pbxproj <<PBXPROJ
+{ rootObject = P; objects = {
+  P = { isa = PBXProject; buildConfigurationList = PL; targets = (T, W, R); };
+  PL = { buildConfigurations = (PC); }; PC = { name = Release; buildSettings = { DEVELOPMENT_TEAM = TEAM123456; }; };
+  T = { isa = PBXNativeTarget; name = RunnerTests; productType = "com.apple.product-type.bundle.unit-test"; buildConfigurationList = RL; };
+  W = { isa = PBXNativeTarget; name = Widget; productType = "com.apple.product-type.app-extension"; buildConfigurationList = WL; };
+  WL = { buildConfigurations = (WC); }; WC = { name = Release; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = "$1"; }; };
+  R = { isa = PBXNativeTarget; name = Runner; productType = "com.apple.product-type.application"; buildConfigurationList = RL; };
+  RL = { buildConfigurations = (RC); }; RC = { name = Release; buildSettings = {
+    PRODUCT_BUNDLE_IDENTIFIER = com.example.app; CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements; }; };
+}; }
+PBXPROJ
+  }
+  xcode_project '\$(APP_ID).Widget'
+  expect_fail "names a bundle id it cannot read" "the bundle id of target Widget" env PATH="$PWD/bin:$PATH" make setup-fastlane
+  expect_no_file ios/Gemfile
+  xcode_project com.example.app.Widget
+  expect_ok "creates the files" env PATH="$PWD/bin:$PATH" make setup-fastlane
+  expect_file ios/Gemfile
+  expect_same "the Fastfile lists the app first, then its extension" "$(cat ios/fastlane/Fastfile)" \
+    'import "../../packages/script-tools/flutter/fastlane/Fastfile"
+
+sd_ios_app(
+  team_id: "TEAM123456",
+  targets: [
+    { name: "Runner", bundle_id: "com.example.app", entitlements: "Runner/Runner.entitlements" },
+    { name: "Widget", bundle_id: "com.example.app.Widget" },
+  ],
+)'
+  echo '# mine' >ios/fastlane/Fastfile
+  expect_ok "runs again" env PATH="$PWD/bin:$PATH" make setup-fastlane
+  expect_same "and overwrites nothing" "$(cat ios/fastlane/Fastfile)" "# mine"
+fi
+
 section "old project makefiles"
 for platform in $PLATFORMS; do
   new_project "$platform"

@@ -38,7 +38,7 @@ need_xcode() {
 # looks upwards. Usage: need_bundle <folder the lane runs in, e.g. ios>
 need_bundle() {
   if [ ! -f "$1/Gemfile" ] && [ ! -f Gemfile ]; then
-    missing "$1/Gemfile" "it names fastlane, and CocoaPods when the app uses it: restore it from git"
+    missing "$1/Gemfile" "it names fastlane, and CocoaPods when the app uses it: restore it from git, or create it: make setup-fastlane"
   elif ! command -v bundle >/dev/null 2>&1; then
     missing "bundler" "gem install bundler" "cd $1 && bundle install"
   elif ! (cd "$1" && bundle check) >/dev/null 2>&1; then

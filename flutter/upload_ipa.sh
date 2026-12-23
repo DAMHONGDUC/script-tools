@@ -13,7 +13,7 @@ ls "$IPA_DIR"/*.ipa >/dev/null 2>&1 || missing "$IPA_DIR/*.ipa" "build it: make 
 if [ -f "$IPA_DIR/flavor.txt" ] && [ "$(cat "$IPA_DIR/flavor.txt")" != "$TARGET" ]; then
   fail "the IPA in $IPA_DIR is a $(cat "$IPA_DIR/flavor.txt") build — make release-ios-$TARGET ONLY=build"
 fi
-need_file ios/fastlane/Fastfile "restore it from git, or write it: docs/guides/RELEASE.md in script-tools says what goes in it"
+need_file ios/fastlane/Fastfile "restore it from git, or create it: make setup-fastlane"
 need_bundle ios
 stop_if_missing "cannot upload $TARGET"
 

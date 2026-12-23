@@ -23,7 +23,7 @@ export ON DEVICE TEST ONLY NOTE STRIP DRY_RUN
 FRAME = @bash $(SCRIPT_TOOLS)/common/run_command.sh $(strip $(PLATFORM)) $@
 
 # Phony because a project has folders of these names, and make would call them up to date.
-.PHONY: help setup setup-deep setup-env check-env devices test analyze pull push icon
+.PHONY: help setup setup-deep setup-env setup-fastlane check-env devices test analyze pull push icon
 
 help: ## Start | Show this guide |
 	$(FRAME)
@@ -48,6 +48,8 @@ test: ## Daily | Run the tests | TEST=<path or class>
 analyze: ## Daily | Lint the code |
 	$(FRAME)
 
+setup-fastlane: ## Release | Create the fastlane files release-ios needs, and install its gems |
+	$(FRAME)
 # The specific patterns only: make 3.81, the one macOS ships, takes the first pattern that matches.
 release-ios-%: ## Release | Build the IPA and send it to TestFlight | NOTE="<what to test>" ONLY=build|upload
 	$(FRAME)
