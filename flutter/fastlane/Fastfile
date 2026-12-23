@@ -469,41 +469,54 @@ end
 
 # Sends the archive's dSYMs to Crashlytics, or explains why it could not.
 #
-# Two of fastlane's defaults do not hold for an app built this way:
+# Three of fastlane's defaults do not hold for an app built this way:
 #   - the action looks for `Pods/FirebaseCrashlytics/upload-symbols`, and
-#     Firebase resolves through Swift Package Manager here, so that path does
-#     not exist. The binary ships as a package artifact under DerivedData in a
-#     folder whose name carries a build-specific hash — hence searched for,
-#     never hardcoded.
-#   - `gsp_path` is not available either: ios/Runner/GoogleService-Info.plist
-#     is gitignored and absent from a CI checkout. The app id arrives as an env
-#     var instead, which also keeps this lane from parsing env.json.
+#     Firebase resolves through Swift Package Manager here, so the binary is in
+#     the package checkout instead: see `sd_upload_symbols_binary`.
+#   - it takes `.dSYM` bundles one by one and refuses the folder holding them.
+#   - it finds no app id on its own. FIREBASE_APP_ID_IOS wins; unset, the id is
+#     read from the GoogleService-Info.plist the build itself used.
 #
 # Every exit is a warning and a return, never a raise. Missing symbols are
 # something to go and fix; they are not a reason to re-cut a build that is
 # already on TestFlight.
 def sd_upload_dsyms(root)
-  app_id = ENV["FIREBASE_APP_ID_IOS"]
-  if app_id.nil? || app_id.empty?
-    UI.important("FIREBASE_APP_ID_IOS is unset — skipping the Crashlytics symbol upload.")
+  app_id = ENV["FIREBASE_APP_ID_IOS"].to_s
+  app_id = sd_plist_value("#{root}/ios/Runner/GoogleService-Info.plist", "GOOGLE_APP_ID").to_s if app_id.empty?
+  if app_id.empty?
+    UI.important("No FIREBASE_APP_ID_IOS and no GoogleService-Info.plist — skipping the Crashlytics symbol upload.")
     return
   end
 
-  dsyms = "#{root}/build/ios/archive/Runner.xcarchive/dSYMs"
-  unless Dir.exist?(dsyms)
-    UI.important("No dSYMs at #{dsyms} — skipping the Crashlytics symbol upload.")
+  folder = "#{root}/build/ios/archive/Runner.xcarchive/dSYMs"
+  dsyms = Dir.glob("*.dSYM", base: folder).sort.map { |name| File.join(folder, name) }
+  if dsyms.empty?
+    UI.important("No dSYMs at #{folder} — skipping the Crashlytics symbol upload.")
     return
   end
 
-  binary = Dir.glob(File.expand_path("~/Library/Developer/Xcode/DerivedData/Runner-*/SourcePackages/artifacts/**/upload-symbols")).first
+  binary = sd_upload_symbols_binary(root)
   if binary.nil?
-    UI.important("Crashlytics upload-symbols is not under DerivedData — skipping the symbol upload.")
+    UI.important("No Crashlytics upload-symbols in the Swift package checkouts — skipping the symbol upload.")
     return
   end
 
-  upload_symbols_to_crashlytics(dsym_path: dsyms, app_id: app_id, binary_path: binary)
+  upload_symbols_to_crashlytics(dsym_paths: dsyms, app_id: app_id, binary_path: binary)
 rescue StandardError => e
   UI.important("Crashlytics symbol upload failed, the build is still up: #{e.message}")
+end
+
+# Crashlytics' `upload-symbols`. `flutter build ipa` clones packages into
+# build/ios/SourcePackages; an archive made in Xcode clones into DerivedData.
+def sd_upload_symbols_binary(root)
+  [
+    "#{root}/build/ios",
+    File.expand_path("~/Library/Developer/Xcode/DerivedData/Runner-*"),
+  ].each do |base|
+    found = Dir.glob("#{base}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols").first
+    return found if found
+  end
+  nil
 end
 
 # ---------------------------------------------------------------------------
@@ -882,7 +895,7 @@ end
 # rather than something read from the build — so it is the only value here
 # that can name the other project while everything in the tree is right. The
 # upload then succeeds and puts the symbols where no crash will look for them.
-# Unset is fine and stays fine: `sd_upload_dsyms` skips with a warning.
+# Unset is fine: `sd_upload_dsyms` then reads the id from that same plist.
 def sd_verify_crashlytics_app_id(gsp)
   configured = ENV["FIREBASE_APP_ID_IOS"].to_s
   return if configured.empty?
