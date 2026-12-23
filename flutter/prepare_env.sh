@@ -31,7 +31,8 @@ fi
 env_file "$IOS_FIREBASE" "$TARGET/GoogleService-Info.plist" ios/Runner/GoogleService-Info.plist "$(firebase_file_fix "$TARGET" GoogleService-Info.plist)"
 env_file "$ANDROID_FIREBASE" "$TARGET/google-services.json" android/app/google-services.json "$(firebase_file_fix "$TARGET" google-services.json)"
 
-env_signing opt "$TARGET" android/key.properties
+# With env_assets/keystore/ one key signs every flavor, and Gradle reads it in place.
+[ -d env_assets/keystore ] || env_signing opt "$TARGET" android/key.properties
 # functions/ is where the Firebase CLI reads .env from.
 if [ -d functions ]; then
   env_file need "$TARGET/function.env" functions/.env "the KEY=value lines functions/ reads; an empty file is fine when it reads none"

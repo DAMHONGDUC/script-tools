@@ -12,10 +12,12 @@ import sys
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "lib"))
-from env_checks import ROOT, FileCheck, check_fastlane, check_flavor_folder, check_signing, is_blank, json_line, load, load_flavor_dotenv, names, plist_lines, read_text, report, say
+from env_checks import ROOT, FileCheck, check_fastlane, check_flavor_folder, check_signing, check_signing_file, is_blank, json_line, load, load_flavor_dotenv, names, plist_lines, read_text, report, say
 
 GRADLE_FILES = ["settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts", "app/build.gradle", "app/build.gradle.kts"]
 INFO_PLIST = "ios/Runner/Info.plist"
+# When it is there, one Android key signs every flavor (make setup-android-keystore).
+KEYSTORE = f"{ROOT}/keystore"
 FIREBASE_PLIST_KEYS = ["API_KEY", "BUNDLE_ID", "GCM_SENDER_ID", "GOOGLE_APP_ID", "PROJECT_ID"]
 
 
@@ -213,6 +215,9 @@ def main():
 
     say("step", "env check — fastlane")
     check_fastlane(match=True)
+    if os.path.isdir(KEYSTORE):
+        say("step", "env check — keystore")
+        check_signing_file(f"{KEYSTORE}/key.properties", ["android"], "Copy the folder from your backup, or make new keys: make setup-android-keystore.")
     for flavor in flavors:
         say("step", f"env check — {flavor}")
         if not check_flavor_folder(flavor):
@@ -227,7 +232,7 @@ def main():
         check_google_services_json(flavor, project)
         if os.path.isdir("functions"):
             load_flavor_dotenv(flavor, "function.env", "functions/")
-        if os.path.isdir("android"):
+        if os.path.isdir("android") and not os.path.isdir(KEYSTORE):
             check_signing(flavor, ["android/app", "android"], required=False)
     check_same_defines(defines)
     say("end", "")

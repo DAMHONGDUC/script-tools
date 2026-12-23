@@ -84,7 +84,7 @@ for flavor in $FLAVORS; do
       dart_define_keys "$flavor" | create "$flavor/env.json" -
       [ ! -f ios/Runner/Info.plist ] || create "$flavor/Info.plist" ios/Runner/Info.plist
       [ ! -d functions ] || create "$flavor/function.env" "$TEMPLATES/flavor/function.env"
-      [ ! -d android ] || create "$flavor/key.properties" "$TEMPLATES/flavor/key.properties"
+      [ ! -d android ] || [ -d env_assets/keystore ] || create "$flavor/key.properties" "$TEMPLATES/flavor/key.properties"
       ;;
     react_native)
       create "$flavor/app.env" "$TEMPLATES/flavor/app.env"
@@ -103,7 +103,9 @@ step "to add yourself"
 if [ -d env_assets/fastlane ] && ! ls env_assets/fastlane/*.p8 >/dev/null 2>&1; then
   item "env_assets/fastlane/AuthKey_<KEY_ID>.p8: App Store Connect => Users and Access => Integrations"
 fi
-if [ "$PLATFORM" = android ] || { [ "$PLATFORM" != ios ] && [ -d android ]; }; then
+if [ "$PLATFORM" = flutter ] && [ -d android ]; then
+  [ -d env_assets/keystore ] || item "the Android keys: from your backup, or new ones: make setup-android-keystore"
+elif [ "$PLATFORM" = android ] || { [ "$PLATFORM" != ios ] && [ -d android ]; }; then
   item "env_assets/<flavor>/upload.jks: from your backup, or a new key:"
   item "  keytool -genkeypair -v -keystore env_assets/<flavor>/upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000"
 fi

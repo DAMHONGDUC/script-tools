@@ -250,12 +250,18 @@ def load_properties(check, restore):
 
 
 def check_signing(flavor, folders, required):
-    """The upload key's settings. `folders` are where a Gradle file may resolve storeFile from."""
-    check = FileCheck(f"{ROOT}/{flavor}/key.properties")
-    if not required and not os.path.isfile(check.path):
-        say("info", f"{check.path}: not there, so the {flavor} Android release is signed the way Gradle does without it")
+    """The upload key's settings of one flavor. `folders` are where a Gradle file may resolve storeFile from."""
+    path = f"{ROOT}/{flavor}/key.properties"
+    if not required and not os.path.isfile(path):
+        say("info", f"{path}: not there, so the {flavor} Android release is signed the way Gradle does without it")
         return
-    values = load_properties(check, f"Create it with one key=value line for each of {', '.join(SIGNING_KEYS)}: make setup-env lays it down blank.")
+    check_signing_file(path, folders, f"Create it with one key=value line for each of {', '.join(SIGNING_KEYS)}: make setup-env lays it down blank.")
+
+
+def check_signing_file(path, folders, restore):
+    """The four settings are there and storeFile leads to a key."""
+    check = FileCheck(path)
+    values = load_properties(check, restore)
 
     if values is None:
         return
@@ -265,7 +271,7 @@ def check_signing(flavor, folders, required):
             check.bad(f"{key} is not set", f"Line {line}: fill it in." if line else f"Add a line {key}=<value>.")
     store = values.get("storeFile")
     if store and not any(os.path.isfile(os.path.join(folder, os.path.expanduser(store))) for folder in folders):
-        check.bad("storeFile points to a file that does not exist", f"Line {line_of(check.path, r'^\s*storeFile')}: write the path of the .jks from the folder of the Gradle file that reads it. The key belongs in {ROOT}/{flavor}/.")
+        check.bad("storeFile points to a file that does not exist", f"Line {line_of(check.path, r'^\s*storeFile')}: write the path of the .jks from the folder of the Gradle file that reads it. The key belongs in {os.path.dirname(path)}/.")
     check.done()
 
 
