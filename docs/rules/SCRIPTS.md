@@ -15,7 +15,7 @@ flowchart LR
 | Only `common/commands.mk` defines a command | One name for one thing in every project |
 | A command enters the frame, then every `commands.conf` | A platform that lacks it says `none: <reason>` |
 | The list stays minimal | A command earns its place when every project types it |
-| Verb first, flavor last: `release-ios-prod` | The destination is typed, never defaulted |
+| Verb first, flavor last, then where it goes: `release-ios-prod testflight` | Both are typed, never defaulted: without the last word nothing is sent |
 | An old name goes to `common/old_names.conf` | It prints the new one and never runs something else |
 | One project's command stays in its `Makefile` | |
 
@@ -35,7 +35,7 @@ flowchart LR
 | Rule | Why |
 |---|---|
 | Source the platform's `lib/common.sh`; it finds the project from `PROJECT_ROOT` | Runs from any folder |
-| Read options under their frame names: `ON`, `DEVICE`, `TEST`, `ONLY`, `NOTE` | One spelling everywhere |
+| Read options under their frame names: `ON`, `DEVICE`, `TEST`, `ONLY`, `NOTE`, `SEND_TO` | One spelling everywhere |
 | Keep a script's path once CI calls it | `tests/frame_test.sh` lists those paths |
 | Works on bash 3.2 and make 3.81 | What macOS ships |
 | What two platforms need goes to `common/lib/` | |

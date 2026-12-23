@@ -76,8 +76,8 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make analyze` | Lint the code | |
 | `make setup-fastlane` | Create the fastlane files release-ios needs, and install its gems | |
 | `make setup-android-keystore` | Make new Android debug and release keys in env_assets/keystore/ | |
-| `make release-ios-<flavor>` | Build the IPA and send it to TestFlight | `NOTE="<what to test>" ONLY=build\|upload` |
-| `make release-android-<flavor>` | Build the signed APK and AAB into Release/ | `ONLY=apk\|aab` |
+| `make release-ios-<flavor>` | Build the IPA, and send it to TestFlight when asked | `testflight NOTE="<what to test>" ONLY=upload` |
+| `make release-android-<flavor>` | Build the signed APK and AAB, and send the APK to Firebase when asked | `firebase NOTE="<what to test>" ONLY=apk\|aab` |
 | `make deploy-be-<flavor>` | Deploy the backend | `ONLY=rules\|functions` |
 | `make pull` | Bring the submodules and the project to their latest | |
 | `make push` | Push the submodules, then the project | `DRY_RUN=1` |
@@ -120,7 +120,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make run-<flavor>` | Run the app in debug | `DEVICE=<id> ON=ios\|android` |
 | `make test` | Run the tests | `TEST=<path or class>` |
 | `make analyze` | Lint the code | |
-| `make release-ios-<flavor>` | Build the IPA and send it to TestFlight | `NOTE="<what to test>" ONLY=build\|upload` |
+| `make release-ios-<flavor>` | Build the IPA, and send it to TestFlight when asked | `testflight NOTE="<what to test>" ONLY=upload` |
 | `make pull` | Bring the submodules and the project to their latest | |
 | `make push` | Push the submodules, then the project | `DRY_RUN=1` |
 
@@ -201,6 +201,7 @@ Lines `KEY=value` in `script-tools.properties`; every one may be left out.
 |---|---|---|
 | `FLAVORS` | `dev prod` | All |
 | `APP_NAME` | The project folder's name; starts each file in `Release/` | All |
+| `FIREBASE_TESTER_GROUPS` | `testers`; aliases separated by commas | Flutter |
 | `ANDROID_APP_MODULE` | `app` | Android |
 | `ANDROID_KEY_PROPERTIES` | `key.properties` | Android |
 | `ANDROID_TEST_TASKS` | The flavor's debug unit tests; `{Flavor}` stands for `Dev` | Android |
