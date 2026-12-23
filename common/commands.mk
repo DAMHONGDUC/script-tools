@@ -28,7 +28,7 @@ export SEND_TO = $(filter $(SEND_WORDS),$(MAKECMDGOALS))
 FRAME = @bash $(SCRIPT_TOOLS)/common/run_command.sh $(strip $(PLATFORM)) $@
 
 # Phony because a project has folders of these names, and make would call them up to date.
-.PHONY: help setup setup-deep setup-env setup-fastlane setup-android-keystore check-env devices test analyze pull push icon
+.PHONY: help setup setup-deep setup-env setup-fastlane setup-android-keystore show-android-sha check-env devices test analyze pull push icon
 
 help: ## Start | Show this guide |
 	$(FRAME)
@@ -56,6 +56,8 @@ analyze: ## Daily | Lint the code |
 setup-fastlane: ## Release | Create the fastlane files release-ios needs, and install its gems |
 	$(FRAME)
 setup-android-keystore: ## Release | Make new Android debug and release keys in env_assets/keystore/ |
+	$(FRAME)
+show-android-sha: ## Release | Print the SHA-1 and SHA-256 of the Android keys, for the Firebase console |
 	$(FRAME)
 # The specific patterns only: make 3.81, the one macOS ships, takes the first pattern that matches.
 release-ios-%: ## Release | Build the IPA, and send it to TestFlight when asked | testflight NOTE="<what to test>" ONLY=upload

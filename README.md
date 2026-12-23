@@ -76,6 +76,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make analyze` | Lint the code | |
 | `make setup-fastlane` | Create the fastlane files release-ios needs, and install its gems | |
 | `make setup-android-keystore` | Make new Android debug and release keys in env_assets/keystore/ | |
+| `make show-android-sha` | Print the SHA-1 and SHA-256 of the Android keys, for the Firebase console | |
 | `make release-ios-<flavor>` | Build the IPA, and send it to TestFlight when asked | `testflight NOTE="<what to test>" ONLY=upload` |
 | `make release-android-<flavor>` | Build the signed APK and AAB, and send the APK to Firebase when asked | `firebase NOTE="<what to test>" ONLY=apk\|aab` |
 | `make deploy-be-<flavor>` | Deploy the backend | `ONLY=rules\|functions` |

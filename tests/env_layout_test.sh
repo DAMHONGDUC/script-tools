@@ -93,6 +93,7 @@ test_keystore() {
   expect_fail "a short password is refused" "too short: 3 typed" sh -c 'printf "abc\n" | make setup-android-keystore'
   expect_fail "a password key.properties cannot hold is refused" "a space, a backslash" sh -c 'printf "%s\n" "abc def" | make setup-android-keystore'
   expect_no_file env_assets/keystore
+  expect_fail "show-android-sha wants the keys" "missing: env_assets/keystore/release.keystore" make show-android-sha
   local output
   output="$(printf 'made-up-secret\nmade-up-secret\n' | make setup-android-keystore 2>&1)"
   for file in release.keystore debug.keystore key.properties; do
@@ -101,6 +102,15 @@ test_keystore() {
   expect_silent "the password is not printed" "made-up-secret" printf '%s' "$output"
   expect_ok "a Gradle file that does not read the folder is named" grep -q "does not read env_assets/keystore/" <<<"$output"
   expect_ok "the password opens the release key" keytool -list -keystore env_assets/keystore/release.keystore -storepass made-up-secret
+  local sha
+  sha="$(keytool -list -v -keystore env_assets/keystore/release.keystore -storepass made-up-secret 2>/dev/null | sed -n 's/.*SHA256: //p')"
+  expect_ok "show-android-sha prints the release key" sh -c "make show-android-sha 2>&1 | grep -q 'SHA256 $sha'"
+  expect_silent "and not the password" "made-up-secret" make show-android-sha
+  cp env_assets/keystore/key.properties key.bak
+  sed -i.old 's/^storePassword=.*/storePassword=wrong-one/' env_assets/keystore/key.properties
+  expect_fail "a wrong password is named" "cannot open env_assets/keystore/release.keystore" make show-android-sha
+  mv key.bak env_assets/keystore/key.properties
+  rm env_assets/keystore/key.properties.old
   expect_ok "storeFile leads there from android/" sh -c 'cd android && test -f "$(sed -n "s/^storeFile=//p" ../env_assets/keystore/key.properties)"'
   expect_silent "check-env finds nothing wrong with it" "keystore/key.properties: |keystore/key.properties .*(not set|missing)" make check-env
   expect_ok "and checks no key per flavor" sh -c '! make check-env 2>&1 | grep -q "dev/key.properties"'
