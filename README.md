@@ -35,7 +35,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 <project>/
 ├── env_assets/
 │   ├── dev/                              prod/ holds the same files
-│   │   ├── env.json                      dart-defines, read in place
+│   │   ├── env.json                      dart-defines, read in place; env.sample.json: its keys, blank
 │   │   ├── Info.plist
 │   │   ├── GoogleService-Info.plist      (opt)
 │   │   ├── google-services.json          (opt)
@@ -202,9 +202,9 @@ Lines `KEY=value` in `script-tools.properties`; every one may be left out.
 |---|---|---|
 | `FLAVORS` | `dev prod` | All |
 | `APP_NAME` | The project folder's name; starts each file in `Release/` | All |
+| `ENV_KEYS` | None; the keys of `env.json` besides `ENV`, separated by spaces | Flutter |
 | `FIREBASE_TESTER_GROUPS` | `testers`; aliases separated by commas | Flutter |
-| `ANDROID_APP_MODULE` | `app` | Android |
-| `ANDROID_KEY_PROPERTIES` | `key.properties` | Android |
+| `ANDROID_APP_MODULE`, `ANDROID_KEY_PROPERTIES` | `app`, `key.properties` | Android |
 | `ANDROID_TEST_TASKS` | The flavor's debug unit tests; `{Flavor}` stands for `Dev` | Android |
 | `VERSION_FILE` | `env/version.properties`, with `versionName` and `versionCode` | Android |
 | `IOS_PROJECT`, `IOS_WORKSPACE` | The only one there | iOS, React Native |

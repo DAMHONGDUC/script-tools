@@ -30,13 +30,17 @@ test_flutter() {
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>CFBundleName</key><string>App</string></dict></plist>
 EOF
-  echo "const url = String.fromEnvironment('API_URL');" >lib/a.dart
+  echo "const other = String.fromEnvironment('ONLY_IN_CODE');" >lib/a.dart
+  expect_same "a project that adds no key has the base ones" '{"ENV":"dev"}' "$(python3 -I packages/script-tools/flutter/lib/dart_defines.py dev | tr -d '\n ')"
+  echo 'ENV_KEYS=API_URL' >>script-tools.properties
 
   expect_ok "setup-env creates the tree" make setup-env
   for file in dev/env.json prod/env.json dev/Info.plist dev/key.properties fastlane/fastlane.env; do
     expect_file "env_assets/$file"
   done
-  expect_ok "env.json names the keys lib/ reads" grep -q '"API_URL": ""' env_assets/dev/env.json
+  expect_ok "env.json holds the project's own keys" grep -q '"API_URL": ""' env_assets/dev/env.json
+  expect_ok "the sample names them too" grep -q '"API_URL": ""' env_assets/dev/env.sample.json
+  expect_ok "but none only the code names" sh -c '! grep -q ONLY_IN_CODE env_assets/dev/env.json'
   expect_ok "git ignores the sources" git check-ignore -q env_assets/dev/env.json
   expect_ok "git ignores the installed copies" sh -c 'git check-ignore -q ios/fastlane/.env && git check-ignore -q android/key.properties'
 
@@ -54,6 +58,16 @@ EOF
   expect_ok "check-env passes when complete" make check-env
   expect_silent "check-env prints no value" "made-up-secret|dXNlcjp0b2tlbg|dev.example.com" make check-env
 
+  cp script-tools.properties settings.bak
+  sed -i.old 's/^ENV_KEYS=.*/ENV_KEYS=API_URL NEW_KEY/' script-tools.properties
+  expect_ok "check-env names a key env.json lacks" sh -c 'make check-env 2>&1 | grep -q "env.json: lacks NEW_KEY"'
+  expect_ok "env-dev names it too" sh -c 'make env-dev 2>&1 | grep -q "env.json lacks NEW_KEY"'
+  expect_ok "a sample already there is kept" sh -c '! grep -q NEW_KEY env_assets/dev/env.sample.json'
+  rm env_assets/dev/env.sample.json
+  expect_ok "env-dev runs without one" make env-dev
+  expect_ok "and makes it, with the new key" grep -q '"NEW_KEY": ""' env_assets/dev/env.sample.json
+  expect_silent "without a value from env.json" "dev.example.com" cat env_assets/dev/env.sample.json
+  mv settings.bak script-tools.properties
   expect_ok "env-dev installs" make env-dev
   expect_ok "the dev key is installed" grep -q keyAlias=dev android/key.properties
   expect_ok "the credentials are installed" cmp env_assets/fastlane/fastlane.env ios/fastlane/.env
