@@ -21,7 +21,7 @@ need_ios_tools() {
 # IOS_CONFIGURATION stand for dev and Dev, for a project with a scheme or a configuration per flavor.
 xcode_settings() {
   XCODE_PROJECT="$(project_setting "$PROJECT_DIR" IOS_PROJECT "$(find . -maxdepth 1 -name '*.xcodeproj' | head -1 | sed 's#^\./##')")"
-  [ -n "$XCODE_PROJECT" ] || fail "no .xcodeproj here — make setup generates it from project.yml, or set IOS_PROJECT in script-tools.properties"
+  [ -n "$XCODE_PROJECT" ] || fail "no .xcodeproj here — make setup generates it from project.yml, or set IOS_PROJECT in the Makefile"
   local title
   title="$(capitalize "$1")"
   SCHEME="$(project_setting "$PROJECT_DIR" IOS_SCHEME "$(basename "$XCODE_PROJECT" .xcodeproj)")"

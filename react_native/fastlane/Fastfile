@@ -10,7 +10,7 @@
 # ios/fastlane/.env, which fastlane loads on its own and git must ignore:
 #
 #   IOS_TEAM_ID       Apple Developer team id; release_ios.sh falls back to
-#                     script-tools.properties, then the keychain's one
+#                     the Makefile, then the keychain's one
 #                     Apple Distribution identity
 #   ASC_KEY_ID        App Store Connect API key id
 #   ASC_ISSUER_ID     its issuer id

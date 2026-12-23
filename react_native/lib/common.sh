@@ -28,11 +28,11 @@ rn_ios_workspace() {
   if [ -z "$workspace" ]; then
     workspace="$(cd "$root" && find ios -maxdepth 1 -name '*.xcworkspace' | head -1)"
   fi
-  [ -n "$workspace" ] || fail "No ios/*.xcworkspace; run make setup, or set IOS_WORKSPACE in script-tools.properties"
+  [ -n "$workspace" ] || fail "No ios/*.xcworkspace; run make setup, or set IOS_WORKSPACE in the Makefile"
   printf '%s\n' "$workspace"
 }
 
-# The Apple team: IOS_TEAM_ID from the environment, ios/fastlane/.env or script-tools.properties, else the
+# The Apple team: IOS_TEAM_ID from the environment, ios/fastlane/.env or the Makefile, else the
 # team of the one valid Apple Distribution identity in the keychain.
 rn_ios_team_id() {
   local root="$1" team teams
@@ -68,7 +68,7 @@ rn_ios_app_identifier() {
   if [ -z "$id" ]; then
     id="$(grep -h 'PRODUCT_BUNDLE_IDENTIFIER = ' "$root"/ios/*.xcodeproj/project.pbxproj 2>/dev/null \
       | sed -E 's/.*= "?([^";]*)"?;.*/\1/' | sort -u)"
-    [ "$(printf '%s\n' "$id" | grep -c .)" = 1 ] || fail "Set IOS_APP_IDENTIFIER in script-tools.properties (found: ${id:-none})"
+    [ "$(printf '%s\n' "$id" | grep -c .)" = 1 ] || fail "Set IOS_APP_IDENTIFIER in the Makefile (found: ${id:-none})"
   fi
   printf '%s\n' "$id"
 }

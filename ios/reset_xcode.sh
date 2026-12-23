@@ -20,7 +20,7 @@ project="$(project_setting "$root" IOS_PROJECT "")"
 if [ -z "$project" ]; then
   project="$(find . -maxdepth 1 -name '*.xcodeproj' | head -1 | sed 's#^\./##')"
 fi
-[ -n "$project" ] || fail "missing: an .xcodeproj in $root — generate it (xcodegen generate), or set IOS_PROJECT in script-tools.properties"
+[ -n "$project" ] || fail "missing: an .xcodeproj in $root — generate it (xcodegen generate), or set IOS_PROJECT in the Makefile"
 name="${project%.xcodeproj}"
 scheme="$(project_setting "$root" IOS_SCHEME "$name")"
 packages_dir="$(project_setting "$root" IOS_PACKAGES_DIR "Packages")"
