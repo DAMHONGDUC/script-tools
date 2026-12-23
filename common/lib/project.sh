@@ -27,7 +27,7 @@ find_project_root() {
 read_property() {
   local file="$1" key="$2" fallback="${3:-}" value=""
   if [ -f "$file" ]; then
-    value="$(grep -E "^[[:space:]]*$key[[:space:]]*=" "$file" | tail -1 | sed -E "s/^[^=]*=[[:space:]]*//; s/[[:space:]]+$//" || true)"
+    value="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$file" | tail -1 | sed -E "s/^[^=]*=[[:space:]]*//; s/[[:space:]]+$//" || true)"
   fi
   printf '%s\n' "${value:-$fallback}"
 }
@@ -37,6 +37,9 @@ read_property() {
 project_setting() {
   read_property "$1/script-tools.properties" "$2" "${3:-}"
 }
+
+# The flavors of a project: FLAVORS in its script-tools.properties, default "dev prod".
+project_flavors() { project_setting "$1" FLAVORS "dev prod"; }
 
 capitalize() {
   printf '%s%s\n' "$(printf '%s' "${1:0:1}" | tr '[:lower:]' '[:upper:]')" "${1:1}"

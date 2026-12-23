@@ -31,7 +31,7 @@ if [ -n "$ENV_FILE" ]; then
   set -- --dart-define-from-file="$ENV_FILE" "$@"
   info "config: $ENV_FILE"
 else
-  info "no dart-define config for $TARGET (no env_assets/$TARGET/, no template in env/) — the app compiles its config in"
+  info "no env_assets/ — the app compiles its config in"
 fi
 
 # Gitignored, and a build input of the Runner target rather than a runtime lookup. On CI it is written from a secret.
@@ -91,6 +91,9 @@ $FL build ipa --release "$@"
 # IPA itself is the proof. Without this check the lane learns it 2 minutes later as "No IPA under build/ios/ipa".
 ls "$IPA_DIR"/*.ipa >/dev/null 2>&1 ||
   fail "archive built but no .ipa was exported — no App Store profile for this bundle id on this Mac. Run: cd ios && bundle exec fastlane certificates"
+
+# upload_ipa.sh reads it: every flavor writes the same folder, and only this says which one the IPA is.
+printf '%s\n' "$TARGET" >"$IPA_DIR/flavor.txt"
 
 done_msg "built $TARGET $VERSION into $IPA_DIR"
 warn "bump version: in pubspec.yaml before the next build — App Store Connect refuses a number it has seen"

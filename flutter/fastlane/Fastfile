@@ -63,17 +63,18 @@ SD_IOS_APP_STORE = {} unless defined?(SD_IOS_APP_STORE)
 # `entitlements` is a path under `ios/` and may be omitted for a target that
 # claims none; the entitlement check then skips that target instead of failing.
 #
-# `flavors` is the set `flavor:` accepts, and indexes `.firebaserc`, `env/` and
+# `flavors` is the set `flavor:` accepts, and indexes `.firebaserc` and
 # `env_assets/` alike.
 #
 # `script_tools` and `design_system` are the two submodules' paths from the repo
 # root: the build script lives in the first, and CI records the second's commit.
+# Left out, `design_system` is the kit in packages/, under its name or its old one.
 def sd_ios_app(
   team_id:,
   targets:,
   flavors: %w[dev prod],
   script_tools: "packages/script-tools",
-  design_system: "packages/flutter-system-design-kit"
+  design_system: nil
 )
   UI.user_error!("sd_ios_app: targets must not be empty — the first one is the app.") if targets.to_a.empty?
 
@@ -93,7 +94,7 @@ def sd_ios_app(
     targets: normalized,
     flavors: flavors.map(&:to_s),
     script_tools: script_tools.to_s,
-    design_system: design_system.to_s,
+    design_system: design_system&.to_s,
   )
 end
 
@@ -142,7 +143,7 @@ platform :ios do
     root = sd_repo_root
 
     # First, before the network and long before the build. `flavor` picks
-    # env/<flavor>.json and nothing else; the Firebase project the app really
+    # env_assets/<flavor>/env.json and nothing else; the Firebase project the app really
     # talks to comes from the native files `flutter/prepare_env.sh <flavor>`
     # copied into the tree, and nothing ties the two together. So
     # `prepare-env-dev` followed by `beta flavor:prod` uploads an app that
@@ -167,7 +168,7 @@ platform :ios do
       # The number is written INTO pubspec.yaml and committed back after the
       # upload — never passed as `--build-number`. That flag would ship a build
       # whose version exists nowhere in git, and the repo could no longer say
-      # what went out; see docs/rules/COMMANDS.md. Writing the file keeps that
+      # what went out; Writing the file keeps that
       # property and still spares a human from remembering.
       #
       # Taken from TestFlight rather than from pubspec alone: App Store Connect
@@ -476,7 +477,7 @@ end
 #     never hardcoded.
 #   - `gsp_path` is not available either: ios/Runner/GoogleService-Info.plist
 #     is gitignored and absent from a CI checkout. The app id arrives as an env
-#     var instead, which also keeps this lane from parsing env/*.json.
+#     var instead, which also keeps this lane from parsing env.json.
 #
 # Every exit is a warning and a return, never a raise. Missing symbols are
 # something to go and fix; they are not a reason to re-cut a build that is
@@ -574,7 +575,7 @@ end
 # branch the workflow ran on.
 #
 # Two paths and no others: on CI the checkout is also carrying a pbxproj
-# switched to manual signing and an env/*.json written from a secret, and
+# switched to manual signing and an env.json written from a secret, and
 # neither may ever reach a commit.
 #
 # The gitlink is in there because the workflow follows the design system's
@@ -599,20 +600,28 @@ def sd_commit_build_number(root, version_name, build)
   # is the one place the answer was missing. The tree remains the authority;
   # the message is the copy that gets read.
   design = sd_design_system_commit(root)
-  message += "\n\nBuilt against #{File.basename(sd_app[:design_system])} #{design}" if design
+  message += "\n\nBuilt against #{File.basename(sd_design_system(root))} #{design}" if design
 
   Dir.chdir(root) do
-    sh("git", "add", "pubspec.yaml", sd_app[:design_system], sd_app[:script_tools])
+    sh("git", "add", "pubspec.yaml", *[sd_design_system(root), sd_app[:script_tools]].compact)
     sh("git", "commit", "-m", message)
     sh("git", "push", "origin", "HEAD:refs/heads/#{branch}")
   end
+end
+
+# The kit's path from the repo root, or nil when the app embeds none.
+def sd_design_system(root)
+  sd_app[:design_system] ||
+    %w[mobile-system-design-kit flutter-system-design-kit].map { |name| "packages/#{name}" }.find { |path| Dir.exist?("#{root}/#{path}") }
 end
 
 # The design system's HEAD as `<short sha> <subject>`, or nil if the submodule
 # is not there to ask — a missing line in a commit message is not worth failing
 # a release that has already shipped.
 def sd_design_system_commit(root)
-  out = `git -C "#{root}/#{sd_app[:design_system]}" log -1 --format='%h %s' 2>/dev/null`.strip
+  return nil unless sd_design_system(root)
+
+  out = `git -C "#{root}/#{sd_design_system(root)}" log -1 --format='%h %s' 2>/dev/null`.strip
   out.empty? ? nil : out
 end
 
@@ -772,7 +781,7 @@ end
 # ---------------------------------------------------------------------------
 
 # One of the flavors the app declared, or the lane stops here. Every lane asks
-# it, and the answer indexes .firebaserc, env/ and env_assets/ alike.
+# it, and the answer indexes .firebaserc and env_assets/ alike.
 def sd_validate_flavor!(flavor)
   flavors = sd_app[:flavors]
   UI.user_error!("flavor must be one of #{flavors.join(', ')}, got #{flavor.inspect}") unless flavors.include?(flavor)
@@ -783,7 +792,7 @@ end
 # being uploaded.
 #
 # Everything it reads is either committed or already shipping inside the IPA —
-# never env/. `.firebaserc` is the authority on which project a flavor means
+# never env_assets/. `.firebaserc` is the authority on which project a flavor means
 # because it is the same file `firebase deploy` reads: one place to change when
 # a project id does, and no second list to forget.
 #

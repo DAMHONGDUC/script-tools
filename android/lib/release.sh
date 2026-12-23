@@ -44,7 +44,7 @@ build_android_release() {
   version_file="$root/$(project_setting "$root" VERSION_FILE env/version.properties)"
   app_module="$(project_setting "$root" ANDROID_APP_MODULE app)"
   test_tasks="$(project_setting "$root" ANDROID_TEST_TASKS ":$app_module:test{Flavor}DebugUnitTest")"
-  key_properties="$root/$(project_setting "$root" ANDROID_KEY_PROPERTIES env/key.properties)"
+  key_properties="$root/$(project_setting "$root" ANDROID_KEY_PROPERTIES key.properties)"
 
   local flavor="" flavor_title="" variant_dir="release" bundle_dir="release" file_suffix="release"
   if [ -n "$flavors" ]; then

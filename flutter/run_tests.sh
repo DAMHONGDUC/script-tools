@@ -4,6 +4,12 @@
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
+# `make test TEST=<path>`; arguments win.
+if [ "$#" = 0 ] && [ -n "${TEST:-}" ]; then
+  # shellcheck disable=SC2086 # several paths are separated by spaces
+  set -- $TEST
+fi
+
 need_flutter
 [ "$#" != 0 ] || need_dir test "the app has no tests yet: they go in test/<path>_test.dart"
 for arg in "$@"; do

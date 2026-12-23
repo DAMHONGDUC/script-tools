@@ -4,6 +4,11 @@
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
+# `make icon STRIP=1`: the generator's watermark goes first, in place.
+if [ "${STRIP:-}" = 1 ]; then
+  bash "$FLUTTER_TOOLS_DIR/strip_icon_marker.sh"
+fi
+
 SOURCE=${APP_ICON_SOURCE:-assets/images/app_icon.png}
 LAUNCH_DIR=ios/Runner/Assets.xcassets/LaunchImage.imageset
 ANDROID_RES_DIR=android/app/src/main/res

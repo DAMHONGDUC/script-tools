@@ -1,40 +1,73 @@
-# The one command list every platform speaks. Included by <platform>/<platform>.mk, never by a project directly.
+# The command frame: every command every project has, and the only file that defines one.
 #
-# Every platform defines every command below, in this order, so `make help` reads the same in every project
-# and nobody has to remember which project calls it what. A command a platform cannot do still exists there and
-# says so (`$(call not_on,<reason>)`), instead of being missing. Spec: common/COMMANDS.md.
+# A project Makefile sets PLATFORM and SCRIPT_TOOLS, then includes this file (README.md). Each command goes to
+# common/run_command.sh, which checks it and starts the script <platform>/commands.conf names for it.
 #
-# The platform file sets PLATFORM before including this one.
+# The text after `##` is read by help.sh and run_command.sh: group | what it does | options. `ONLY=a|b` there is the
+# list of values accepted. SCRIPT_TOOLS is relative to the project root: make cannot handle spaces in paths.
 
-COMMANDS := help pull push setup setup-deep test \
-  run-% env-% deploy-be-% release-ios-% release-android-% icon icon-strip
+PLATFORMS := flutter react_native android ios
+ifeq ($(filter $(PLATFORMS),$(PLATFORM)),)
+$(error set PLATFORM in the Makefile to one of: $(PLATFORMS))
+endif
 
 .DEFAULT_GOAL := help
-.PHONY: help
 
-# Canonical commands first, in the order above; a platform's or a project's own extras after them.
-help: ## List the commands
-	@grep -hE '^[a-z0-9%-]+:.*## ' $(MAKEFILE_LIST) \
-	  | awk -F ':.*## ' -v order="$(COMMANDS)" \
-	    'BEGIN { n = split(order, o, " "); for (i = 1; i <= n; i++) rank[o[i]] = i } \
-	     { r = ($$1 in rank) ? rank[$$1] : 900; printf "%03d\t%s\t%s\n", r, $$1, $$2 }' \
-	  | sort -u | sort -t "$$(printf '\t')" -k1,1n -k2,2 \
-	  | awk -F '\t' '{ t = $$2; gsub(/%/, "<flavor>", t); printf "  %-26s %s\n", t, $$3 }'
+# Every script finds the project from here, whatever directory make was started in.
+export PROJECT_ROOT := $(CURDIR)
+# Expanded when a command runs, so it holds every file by then: help lists the project's own targets from them.
+export PROJECT_MAKEFILES = $(filter-out $(SCRIPT_TOOLS)/%,$(MAKEFILE_LIST))
+# Through the environment, never the command line: a note with quotes or a backtick would be read as shell code.
+export ON DEVICE TEST ONLY NOTE STRIP DRY_RUN
 
-# The commands every platform runs the same way, so they are defined here rather than in each platform file.
-.PHONY: pull push
-pull: ## Every submodule to the head of its main branch, then the project on its current branch; never commits or pushes
-	@bash $(SCRIPT_TOOLS)/common/pull_latest.sh
+FRAME = @bash $(SCRIPT_TOOLS)/common/run_command.sh $(strip $(PLATFORM)) $@
 
-push: ## Push every submodule, then the project, on its current branch to origin; never forces; DRY_RUN=1
-	@bash $(SCRIPT_TOOLS)/common/push_current.sh
+# Phony because a project has folders of these names, and make would call them up to date.
+.PHONY: help setup setup-deep setup-env check-env devices test analyze pull push icon
 
-# The recipe of a command this platform does not have: says why, and fails so a script calling it stops.
-# Usage, as a whole recipe line: $(call not_on,<reason>)
-not_on = @printf 'make %s: not available on %s — %s\n' '$@' '$(PLATFORM)' '$(1)' >&2; exit 2
+help: ## Start | Show this guide |
+	$(FRAME)
+setup: ## Start | Install everything a fresh clone needs |
+	$(FRAME)
+setup-deep: ## Start | Clear this project's caches, then setup |
+	$(FRAME)
 
-# A flavored command typed without its flavor says so, instead of make's "No rule to make target".
-# Usage, in a platform file: the bare names as phony targets, $(need_flavor) as their recipe.
-need_flavor = @flavors="$$(sed -n 's/^[[:space:]]*FLAVORS[[:space:]]*=[[:space:]]*//p' script-tools.properties 2>/dev/null)"; \
-  echo "missing: the flavor — type one of these:" >&2; \
-  for flavor in $${flavors:-dev prod}; do echo "  make $@-$$flavor" >&2; done; exit 2
+setup-env: ## Env | Create env_assets/ with blank templates |
+	$(FRAME)
+check-env: ## Env | Name what is missing or blank, never a value |
+	$(FRAME)
+env-%: ## Env | Install one flavor's files |
+	$(FRAME)
+
+devices: ## Daily | List every simulator, emulator and real device with its id | ON=ios|android
+	$(FRAME)
+run-%: ## Daily | Run the app in debug | DEVICE=<id> ON=ios|android
+	$(FRAME)
+test: ## Daily | Run the tests | TEST=<path or class>
+	$(FRAME)
+analyze: ## Daily | Lint the code |
+	$(FRAME)
+
+# The specific patterns only: make 3.81, the one macOS ships, takes the first pattern that matches.
+release-ios-%: ## Release | Build the IPA and send it to TestFlight | NOTE="<what to test>" ONLY=build|upload
+	$(FRAME)
+release-android-%: ## Release | Build the signed APK and AAB into Release/ | ONLY=apk|aab
+	$(FRAME)
+deploy-be-%: ## Release | Deploy the backend | ONLY=rules|functions
+	$(FRAME)
+
+pull: ## Git | Bring the submodules and the project to their latest |
+	$(FRAME)
+push: ## Git | Push the submodules, then the project | DRY_RUN=1
+	$(FRAME)
+
+icon: ## Assets | Make every launcher icon from one artwork | STRIP=1
+	$(FRAME)
+
+# Everything else that is typed: an old name says its new one, a missing flavor is named. The names a project may
+# have a folder of are spelled out: .DEFAULT skips a target that exists.
+.PHONY: run env deploy-be release-ios release-android build
+run env deploy-be release-ios release-android build:
+	$(FRAME)
+.DEFAULT:
+	$(FRAME)
