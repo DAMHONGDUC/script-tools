@@ -43,13 +43,16 @@ A lane of the same name below the import replaces the shared one in that app onl
 
 ## CI on Flutter
 
+An app's `.github/workflows/ci.yml` only calls the shared one:
+
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    submodules: recursive
-- run: bash packages/script-tools/flutter/generate_code.sh
-- run: bash packages/script-tools/flutter/analyze_code.sh
-- run: bash packages/script-tools/flutter/run_tests.sh
+jobs:
+  app:
+    uses: DAMHONGDUC/script-tools/.github/workflows/flutter-ci.yml@main
+    with: { apt_packages: libsqlite3-dev }    # only when a test needs it
+  functions:
+    uses: DAMHONGDUC/script-tools/.github/workflows/functions-ci.yml@main
+    with: { directory: functions }            # this is the default
 ```
 
 | A release job | Detail |
