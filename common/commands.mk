@@ -4,7 +4,8 @@
 # common/run_command.sh, which checks it and starts the script <platform>/commands.conf names for it.
 #
 # The text after `##` is read by help.sh and run_command.sh: group | what it does | options. `ONLY=a|b` there is the
-# list of values accepted. SCRIPT_TOOLS is relative to the project root: make cannot handle spaces in paths.
+# list of values accepted, and a bare word one that may follow the command: `make release-ios-prod testflight`.
+# SCRIPT_TOOLS is relative to the project root: make cannot handle spaces in paths.
 
 PLATFORMS := flutter react_native android ios
 ifeq ($(filter $(PLATFORMS),$(PLATFORM)),)
@@ -19,6 +20,10 @@ export PROJECT_ROOT := $(CURDIR)
 export PROJECT_MAKEFILES = $(filter-out $(SCRIPT_TOOLS)/%,$(MAKEFILE_LIST))
 # Through the environment, never the command line: a note with quotes or a backtick would be read as shell code.
 export ON DEVICE TEST ONLY NOTE STRIP DRY_RUN
+
+# Where a release goes, typed as a second word. Alone it is no command, so it gets the frame's usual answer.
+SEND_WORDS := testflight firebase
+export SEND_TO = $(filter $(SEND_WORDS),$(MAKECMDGOALS))
 
 FRAME = @bash $(SCRIPT_TOOLS)/common/run_command.sh $(strip $(PLATFORM)) $@
 
@@ -53,9 +58,9 @@ setup-fastlane: ## Release | Create the fastlane files release-ios needs, and in
 setup-android-keystore: ## Release | Make new Android debug and release keys in env_assets/keystore/ |
 	$(FRAME)
 # The specific patterns only: make 3.81, the one macOS ships, takes the first pattern that matches.
-release-ios-%: ## Release | Build the IPA and send it to TestFlight | NOTE="<what to test>" ONLY=build|upload
+release-ios-%: ## Release | Build the IPA, and send it to TestFlight when asked | testflight NOTE="<what to test>" ONLY=upload
 	$(FRAME)
-release-android-%: ## Release | Build the signed APK and AAB into Release/ | ONLY=apk|aab
+release-android-%: ## Release | Build the signed APK and AAB, and send the APK to Firebase when asked | firebase NOTE="<what to test>" ONLY=apk|aab
 	$(FRAME)
 deploy-be-%: ## Release | Deploy the backend | ONLY=rules|functions
 	$(FRAME)
@@ -75,3 +80,7 @@ run env deploy-be release-ios release-android build:
 	$(FRAME)
 .DEFAULT:
 	$(FRAME)
+
+.PHONY: $(SEND_WORDS)
+$(SEND_WORDS):
+	$(if $(filter-out $(SEND_WORDS),$(MAKECMDGOALS)),@:,$(FRAME))
