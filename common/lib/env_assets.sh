@@ -22,6 +22,21 @@ need_env_assets() {
   need_dir env_assets "not in git: copy it from your backup or another machine" "or start one: make setup-env"
 }
 
+# Writes env_assets/<flavor>/env.sample.json: the base keys and the project's ENV_KEYS, blank. One already there is kept
+# (owner's rule); delete it for a new one. Then names the keys env.json lacks. Usage: write_env_sample <flavor>
+write_env_sample() {
+  local sample="env_assets/$1/env.sample.json" script lacking
+  script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../flutter/lib" && pwd)/dart_defines.py"
+  if [ -e "$sample" ]; then
+    item "kept     $sample"
+  else
+    python3 -I "$script" "$1" >"$sample"
+    ok "created  $sample"
+  fi
+  lacking="$(python3 -I "$script" "$1" --missing)"
+  [ -z "$lacking" ] || warn "env_assets/$1/env.json lacks $lacking — add each with its $1 value"
+}
+
 # The signing files of flavor $1, the same on every platform with an Android build. Usage: env_signing need|opt <flavor> <installed path>
 env_signing() {
   env_file "$1" "$2/key.properties" "$3" "storeFile, storePassword, keyAlias and keyPassword of the upload key: copy it from your backup"

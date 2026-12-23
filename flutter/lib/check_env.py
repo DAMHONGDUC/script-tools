@@ -12,6 +12,8 @@ import sys
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "lib"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dart_defines import expected_defines
 from env_checks import ROOT, FileCheck, check_fastlane, check_flavor_folder, check_signing, check_signing_file, is_blank, json_line, load, load_flavor_dotenv, names, plist_lines, read_text, report, say
 
 GRADLE_FILES = ["settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts", "app/build.gradle", "app/build.gradle.kts"]
@@ -30,9 +32,12 @@ def check_defines(flavor, flavors):
         return None
     if not defines:
         check.bad("holds no key", f"Add at least {{\"ENV\": \"{flavor}\"}}.")
+    expected = set(expected_defines())
+    if expected - set(defines):
+        check.warn(f"lacks {names(expected - set(defines))}; the app gets a blank there", f"Add each with its {flavor} value.")
     for key in sorted(defines):
         if is_blank(defines[key]):
-            check.warn(f"{key} is empty", f"Line {json_line(check.path, key)}: give {key} its {flavor} value, or delete it from every flavor.")
+            check.warn(f"{key} is empty", f"Line {json_line(check.path, key)}: give {key} its {flavor} value" + ("." if key in expected else ", or delete it from every flavor."))
         elif isinstance(defines[key], (dict, list)):
             check.bad(f"{key} is nested, a dart-define holds one plain value", f"Line {json_line(check.path, key)}: turn {key} into one string, number or boolean.")
         elif key in ("ENV", "FLAVOR") and defines[key] != flavor and defines[key] in flavors:

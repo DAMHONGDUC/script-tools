@@ -63,25 +63,12 @@ create() {
   ok "created  env_assets/$1"
 }
 
-# The keys lib/ reads with String.fromEnvironment and its siblings, each blank; ENV and FLAVOR hold the flavor.
-dart_define_keys() {
-  python3 -I - "$1" <<'PYTHON'
-import json, os, re, sys
-keys = set()
-for folder, _, files in os.walk("lib"):
-    for name in files:
-        if name.endswith(".dart"):
-            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as file:
-                keys.update(re.findall(r"""fromEnvironment\(\s*['"](\w+)['"]""", file.read()))
-print(json.dumps({key: sys.argv[1] if key in ("ENV", "FLAVOR") else "" for key in sorted(keys | {"ENV"})}, indent=2))
-PYTHON
-}
-
 for flavor in $FLAVORS; do
   step "$flavor"
   case "$PLATFORM" in
     flutter)
-      dart_define_keys "$flavor" | create "$flavor/env.json" -
+      python3 -I "$COMMON_DIR/../flutter/lib/dart_defines.py" "$flavor" | create "$flavor/env.json" -
+      write_env_sample "$flavor"
       [ ! -f ios/Runner/Info.plist ] || create "$flavor/Info.plist" ios/Runner/Info.plist
       [ ! -d functions ] || create "$flavor/function.env" "$TEMPLATES/flavor/function.env"
       [ ! -d android ] || [ -d env_assets/keystore ] || create "$flavor/key.properties" "$TEMPLATES/flavor/key.properties"

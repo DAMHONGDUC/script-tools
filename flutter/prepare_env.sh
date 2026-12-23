@@ -39,6 +39,7 @@ if [ -d functions ]; then
 fi
 
 env_install "$TARGET"
+write_env_sample "$TARGET"
 
 if [ -d functions ]; then
   warn "functions/.env reaches the backend only on the next deploy"
