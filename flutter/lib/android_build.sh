@@ -6,6 +6,7 @@
 # shellcheck source=../../common/lib/release_output.sh
 source "$FLUTTER_TOOLS_DIR/../common/lib/release_output.sh"
 
+# Leaves the path in Release/ in PUBLISHED_FILE.
 # Usage: build_flutter_android apk|aab <flavor> [flutter build args...]
 build_flutter_android() {
   local format="$1" target="$2" command artifact
@@ -45,7 +46,6 @@ build_flutter_android() {
   $FL build "$command" --release "$@"
 
   # Into Release/ like the Android scripts, one file per flavor and format: dev and prod never replace each other.
-  local published
-  published="$(publish_release_file "$PROJECT_DIR" "$artifact" "$target-$app_name-${version/+/-}" "$format" "$target-")"
-  print_release_summary "$published"
+  PUBLISHED_FILE="$(publish_release_file "$PROJECT_DIR" "$artifact" "$target-$app_name-${version/+/-}" "$format" "$target-")"
+  print_release_summary "$PUBLISHED_FILE"
 }
