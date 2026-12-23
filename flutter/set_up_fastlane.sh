@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Gives an app what release-ios needs in git: ios/Gemfile and ios/fastlane/Fastfile, then installs the gems.
 # Never overwrites, so it is safe to run again. The team, bundle ids and entitlements come from the Xcode project.
+# Signing is not set up here: on a Mac Xcode signs by itself, and only CI needs match (the certificates lane).
 # Usage: <script-tools>/flutter/set_up_fastlane.sh
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
@@ -51,6 +52,6 @@ ensure_utf8_locale
 (cd ios && bundle install) || fail "bundle install failed — the files are written: fix what it says, then run this again"
 
 step "next"
+item "first release of an app: Xcode => Settings => Accounts must hold your Apple ID, to create the App Store profile"
 item "commit $GEMFILE, $GEMFILE.lock and $FASTFILE"
-item "first release of this app: make env-${FLAVORS##* }, then cd ios && bundle exec fastlane certificates"
 done_msg "fastlane is set up; next: make release-ios-${FLAVORS##* }"
