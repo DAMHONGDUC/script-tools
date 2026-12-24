@@ -7,16 +7,25 @@ on:
         description: System packages the tests need, such as libsqlite3-dev
         type: string
         default: ""
+      parallel:
+        description: Analyze and three thirds of the tests on four machines at once. Uses more minutes in all
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Analyze and test
+    name: ${{ matrix.part == 'all' && 'Analyze and test' || matrix.part == 'analyze' && 'Analyze' || format('Test {0} of 3', matrix.part) }}
     runs-on: ubuntu-latest
     # A test that hangs would otherwise hold the runner for six hours.
     timeout-minutes: 30
+    strategy:
+      # One red part does not hide what the others would have found.
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parallel && '["analyze","1","2","3"]' || '["all"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +59,19 @@ jobs:
         run: bash packages/script-tools/flutter/generate_code.sh
 
       - name: Analyze
+        if: matrix.part == 'all' || matrix.part == 'analyze'
         run: bash packages/script-tools/flutter/analyze_code.sh
 
       - name: Test
+        if: matrix.part == 'all'
         run: bash packages/script-tools/flutter/run_tests.sh
+
+      - name: Test a third
+        if: matrix.part != 'all' && matrix.part != 'analyze'
+        env:
+          PART: ${{ matrix.part }}
+        # Whole files, not --total-shards: that one loads every file on every machine to run a third of its tests.
+        run: |
+          files="$(find test -name '*_test.dart' | LC_ALL=C sort | awk -v part="$PART" 'NR % 3 == part % 3')"
+          [ -n "$files" ] || { echo "no test file falls in part $PART"; exit 0; }
+          TEST="$files" bash packages/script-tools/flutter/run_tests.sh

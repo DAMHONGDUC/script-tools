@@ -57,7 +57,7 @@ An app's `.github/workflows/ci.yml` only calls the shared one:
 jobs:
   app:
     uses: DAMHONGDUC/script-tools/.github/workflows/flutter-ci.yml@main
-    with: { apt_packages: libsqlite3-dev }    # only when a test needs it
+    with: { apt_packages: libsqlite3-dev, parallel: true }    # both optional; parallel: four machines at once
   functions:
     uses: DAMHONGDUC/script-tools/.github/workflows/functions-ci.yml@main
     with: { directory: functions }            # this is the default
