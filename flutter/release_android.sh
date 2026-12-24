@@ -20,9 +20,13 @@ need_flavor_config
 need_dir android "this app has no Android project: $FL create --platforms=android ."
 [ "$SEND_TO" != firebase ] || need_firebase_distribution "$TARGET"
 stop_if_missing "cannot release $TARGET"
+# Both set by release_both.sh: a look before it starts, and a config the iOS build is already reading.
+[ "${CHECK_ONLY:-}" != 1 ] || exit 0
 
-step "release $TARGET — config"
-install_flavor_config "$TARGET"
+if [ "${CONFIG_INSTALLED:-}" != 1 ]; then
+  step "release $TARGET — config"
+  install_flavor_config "$TARGET"
+fi
 
 for format in ${ONLY:-apk aab}; do
   step "release $TARGET — $format"
