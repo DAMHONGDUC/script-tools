@@ -113,6 +113,44 @@ testers
 prod - 1.2.0 (7)
 try \"the\" \`date\`"
 
+section "release — both at once"
+mkdir -p ios
+rm -rf Release sent.txt
+# Stands in for build_ipa.sh's callers: the number goes up late, as the lane does, and the Android build must have it.
+cat >both.sh <<'BOTH'
+set -eu
+tools="$(mktemp -d)"
+cp -R packages/script-tools/. "$tools"
+cat >"$tools/flutter/release_ios.sh" <<'IOS'
+sleep 1
+[ "${IOS_FAILS:-}" != early ] || { echo "no signing key"; exit 1; }
+sed -i.bak 's/+7$/+8/' pubspec.yaml && rm pubspec.yaml.bak
+touch "$READY_FILE"
+sleep 1
+[ "${IOS_FAILS:-}" != late ] || { echo "upload refused"; exit 1; }
+echo "✔   released to ${SEND_TO:-nowhere}"
+IOS
+sed -i.bak 's/+8$/+7/' pubspec.yaml && rm pubspec.yaml.bak
+status=0
+make SCRIPT_TOOLS="$tools" "$@" || status=$?
+rm -rf "$tools"
+exit "$status"
+BOTH
+both() { env PATH="$PWD/bin:$PATH" bash both.sh "$@"; }
+expect_ok "builds both" both release-both-prod
+expect_same "Android has the number iOS raised" "$(ls Release | grep -c '1\.2\.0-8')" 2
+expect_no_file sent.txt
+expect_ok "sends both" sh -c "PATH='$PWD/bin:$PATH' bash both.sh release-both-prod testflight firebase 2>&1 | grep -q 'iOS: released to testflight'"
+expect_file sent.txt
+rm -rf Release
+expect_fail "iOS stops early: Android is not started" "Android was not started" env IOS_FAILS=early PATH="$PWD/bin:$PATH" bash both.sh release-both-prod
+expect_no_file Release
+expect_fail "iOS fails late: says how to repeat it" "iOS again, alone: make release-ios-prod testflight" env IOS_FAILS=late PATH="$PWD/bin:$PATH" bash both.sh release-both-prod testflight
+expect_same "and the Android files are there" "$(ls Release | wc -l | tr -d ' ')" 2
+expect_fail "what Android lacks stops it first" "a Firebase project for dev" both release-both-dev firebase
+expect_fail "it takes no ONLY" "takes no ONLY" both release-both-prod ONLY=apk
+sed -i.bak 's/+8$/+7/' pubspec.yaml && rm pubspec.yaml.bak
+
 section "release — the debug key warning"
 gradle() { printf '%s\n' '    applicationId = "com.example.app"' "$@" >android/app/build.gradle.kts; }
 signing() {
