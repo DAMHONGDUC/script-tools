@@ -84,6 +84,9 @@ rm -rf "$IPA_DIR"
 # Version and build number are edited in pubspec.yaml, never passed as a flag: a flag ships a number git never saw.
 VERSION=$(grep '^version:' pubspec.yaml | head -1 | cut -d' ' -f2)
 
+# release_both.sh waits for it: from here on pubspec.yaml and the config stay as they are.
+[ -z "${READY_FILE:-}" ] || touch "$READY_FILE"
+
 step "build ipa — $TARGET $VERSION"
 $FL build ipa --release "$@"
 

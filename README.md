@@ -78,6 +78,7 @@ include $(SCRIPT_TOOLS)/common/commands.mk
 | `make show-android-sha` | Print the SHA-1 and SHA-256 of the Android keys, for the Firebase console | |
 | `make release-ios-<flavor>` | Build the IPA, and send it to TestFlight when asked | `testflight NOTE="<what to test>" ONLY=upload` |
 | `make release-android-<flavor>` | Build the signed APK and AAB, and send the APK to Firebase when asked | `firebase NOTE="<what to test>" ONLY=apk\|aab` |
+| `make release-both-<flavor>` | iOS and Android at the same time, with one build number | `testflight firebase NOTE="<what to test>"` |
 | `make deploy-be-<flavor>` | Deploy the backend | `ONLY=rules\|functions` |
 | `make pull` | Bring the submodules and the project to their latest | |
 | `make push` | Push the submodules, then the project | `DRY_RUN=1` |

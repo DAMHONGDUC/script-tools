@@ -64,6 +64,8 @@ release-ios-%: ## Release | Build the IPA, and send it to TestFlight when asked 
 	$(FRAME)
 release-android-%: ## Release | Build the signed APK and AAB, and send the APK to Firebase when asked | firebase NOTE="<what to test>" ONLY=apk|aab
 	$(FRAME)
+release-both-%: ## Release | iOS and Android at the same time, with one build number | testflight firebase NOTE="<what to test>"
+	$(FRAME)
 deploy-be-%: ## Release | Deploy the backend | ONLY=rules|functions
 	$(FRAME)
 

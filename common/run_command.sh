@@ -74,10 +74,11 @@ for option in ONLY ON; do
   in_list "$value" "${allowed//|/ }" || stop "$option=$value is not a choice of make $TYPED" "one of: ${allowed//|/, }"
 done
 
-# The word after the command, `testflight`: only where the frame lists it.
-if [ -n "${SEND_TO:-}" ] && ! in_list "$SEND_TO" "$(command_field "$COMMAND" 3)"; then
-  stop "make $TYPED does not send to $SEND_TO" "make help lists where a release goes"
-fi
+# The words after the command, `testflight`: only where the frame lists them.
+for word in ${SEND_TO:-}; do
+  in_list "$word" "$(command_field "$COMMAND" 3)" ||
+    stop "make $TYPED does not send to $word" "make help lists where a release goes"
+done
 
 # Words, not a path: a line may carry an argument, `setup-deep = set_up.sh --deep`.
 # shellcheck disable=SC2086
