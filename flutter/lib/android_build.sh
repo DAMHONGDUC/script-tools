@@ -6,6 +6,16 @@
 # shellcheck source=../../common/lib/release_output.sh
 source "$FLUTTER_TOOLS_DIR/../common/lib/release_output.sh"
 
+# Whether release falls back to the debug key: Gradle names that key and finds no key.properties to use instead.
+signs_with_debug_key() {
+  local gradle properties="android/key.properties"
+  gradle="$(cat android/app/build.gradle android/app/build.gradle.kts 2>/dev/null)" || true
+  grep -qE "signingConfigs\\.(getByName\\(\"debug\"\\)|debug)" <<<"$gradle" || return 1
+  grep -q "key\\.properties" <<<"$gradle" || return 0
+  ! grep -q "env_assets/keystore" <<<"$gradle" || properties="env_assets/keystore/key.properties"
+  [ ! -f "$properties" ]
+}
+
 # Leaves the path in Release/ in PUBLISHED_FILE.
 # Usage: build_flutter_android apk|aab <flavor> [flutter build args...]
 build_flutter_android() {
@@ -33,8 +43,8 @@ build_flutter_android() {
   fi
 
   # Flutter's template signs release with the debug key; Play refuses such a file, so say it before the build.
-  if grep -q 'signingConfigs.getByName("debug")' android/app/build.gradle* 2>/dev/null; then
-    warn "release is signed with the debug key — fine to install, refused by Play; add a release signingConfig"
+  if signs_with_debug_key; then
+    warn "release is signed with the debug key — fine to install, refused by Play: make setup-android-keystore"
   fi
 
   # Version and build number come from pubspec.yaml, never a flag: a flag ships a number git never saw.

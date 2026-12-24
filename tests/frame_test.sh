@@ -113,6 +113,26 @@ testers
 prod - 1.2.0 (7)
 try \"the\" \`date\`"
 
+section "release — the debug key warning"
+gradle() { printf '%s\n' '    applicationId = "com.example.app"' "$@" >android/app/build.gradle.kts; }
+signing() {
+  FLUTTER_TOOLS_DIR="$REPO/flutter" bash -euc 'source "$FLUTTER_TOOLS_DIR/lib/android_build.sh"
+    if signs_with_debug_key; then echo debug; else echo release; fi'
+}
+fallback='signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")'
+expect_silent "no debug key, no warning" "debug key" release release-android-prod ONLY=apk
+gradle 'signingConfig = signingConfigs.getByName("debug")'
+expect_ok "the build warns" sh -c "PATH='$PWD/bin:$PATH' make release-android-prod ONLY=apk 2>&1 | grep -q 'signed with the debug key'"
+expect_same "Flutter's template signs with it" "$(signing)" debug
+gradle 'rootProject.file("../env_assets/keystore").resolve("key.properties")' "$fallback"
+expect_same "so does a missing release key" "$(signing)" debug
+mkdir -p env_assets/keystore && touch env_assets/keystore/key.properties
+expect_same "a release key that is there is used" "$(signing)" release
+gradle 'rootProject.file("key.properties")' "$fallback"
+expect_same "one Gradle does not read is not" "$(signing)" debug
+touch android/key.properties
+expect_same "one in android/ is" "$(signing)" release
+
 section "setup-fastlane"
 new_project flutter
 touch pubspec.yaml
